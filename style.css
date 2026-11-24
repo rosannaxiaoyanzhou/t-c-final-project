@@ -1,0 +1,22 @@
+body {
+  background: #fff;
+  color: #000;
+}
+
+.home {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px 71px;
+}
+
+.home__bottle {
+  display: block;
+  width: 85px;
+  height: 143px;
+}
+
+
