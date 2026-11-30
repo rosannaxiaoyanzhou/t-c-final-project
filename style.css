@@ -2,290 +2,286 @@
   font-family: "Letters in a Bottle";
   src: url("assets/fonts/lettersinabottle-blur.ttf") format("truetype");
   font-weight: 400;
-  font-display: block;
+  font-display: swap;
+}
+
+:root {
+  --stage-scale: 1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
 }
 
 body {
+  overflow: hidden;
   background: #fff;
   color: #000;
   font-family: "Letters in a Bottle", sans-serif;
   font-variation-settings: "BLUR" 0;
-  text-transform: uppercase;
 }
 
 button,
-input,
 textarea {
+  color: inherit;
   font-family: inherit;
   font-variation-settings: inherit;
-  text-transform: inherit;
+}
+
+button {
+  text-transform: none;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .scene {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background: #fff;
+}
+
+.landing-screen,
+.letter-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
 }
 
 .stage {
   position: relative;
-  flex: none;
   width: 1280px;
   height: 832px;
-  transform: scale(var(--stage-scale, 1));
+  transform: scale(var(--stage-scale));
+  transform-origin: center;
 }
 
-.bottle {
+.landing-stage {
+  overflow: hidden;
+}
+
+.falling-field {
   position: absolute;
-  left: 344.64px;
-  top: 216.74px;
-  z-index: 2;
-  width: 58.9974px;
-  height: 98.8328px;
+  z-index: 1;
+  inset: 0;
+}
+
+.falling-bottle,
+.hero-bottle {
+  position: absolute;
+  display: block;
   margin: 0;
   padding: 0;
   border: 0;
-  background: none;
+  background: transparent;
+  line-height: 0;
   cursor: pointer;
-  transform-origin: 29.5px 36.65px;
-  transform: translate(265.46px, 72.53px) scale(1.444);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.bottle:focus-visible {
-  outline: 1px dashed rgba(0, 0, 0, 0.4);
-  outline-offset: 6px;
-}
-
-.bottle__full {
-  position: absolute;
-  left: 0;
+.falling-bottle {
+  z-index: 1;
   top: 0;
-  transform: scale(0.6925);
+  left: 0;
+  transform-origin: center;
 }
 
-.bottle__empty {
-  display: none;
-}
-
-.bottle__letter {
-  position: absolute;
-  left: 9.97px;
-  top: 39.73px;
+.falling-bottle img,
+.hero-bottle img {
+  display: block;
+  width: 100%;
+  height: auto;
   pointer-events: none;
-  transform: scale(0.6925);
-  transform-origin: 50% 50%;
+}
+
+.hero-bottle {
+  z-index: 3;
+  top: 270px;
+  left: calc(50% - 42.5px);
+  width: 85px;
 }
 
 .caption {
   position: absolute;
+  z-index: 4;
   top: 444px;
   left: 0;
-  width: 1279px;
+  width: 100%;
   margin: 0;
   font-size: 29px;
+  line-height: 1.15;
   text-align: center;
 }
 
-.is-writing .bottle,
-.is-writing .caption,
-.is-sending .bottle,
-.is-sending .caption,
-.is-writing .send-button,
-.is-sending .send-button {
+.landing-feedback {
+  position: absolute;
+  z-index: 5;
+  right: 24px;
+  bottom: 18px;
+  left: 24px;
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.landing-feedback.is-visible {
+  opacity: 1;
+}
+
+.hero-bottle:focus-visible,
+.falling-bottle:focus-visible,
+.back-button:focus-visible,
+.send-button:focus-visible {
+  outline: 1px dashed rgba(0, 0, 0, 0.65);
+  outline-offset: 6px;
+}
+
+.letter-screen {
   display: none;
+  z-index: 5;
+  background: #fff;
+}
+
+.scene.is-writing .landing-screen,
+.scene.is-reading .landing-screen {
+  display: none;
+}
+
+.scene.is-writing .letter-screen,
+.scene.is-reading .letter-screen {
+  display: grid;
+}
+
+.back-button {
+  position: absolute;
+  z-index: 1;
+  top: 28px;
+  left: 28px;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  padding: 8px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.back-button svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 
 .paper {
   position: absolute;
-  left: 418px;
   top: 251px;
-  width: 444.15px;
+  left: 418px;
+  width: 444px;
   height: 329px;
-  visibility: hidden;
-  opacity: 0;
-}
-
-.is-writing .paper {
-  visibility: visible;
-  opacity: 1;
 }
 
 .paper__drawing {
   position: absolute;
-  left: 50%;
   top: 50%;
+  left: 50%;
+  width: 329px;
+  height: 444.15px;
   transform: translate(-50%, -50%) rotate(-90deg);
 }
 
-.paper__text {
+.paper__text,
+.letter-input {
   position: absolute;
-  left: 53px;
   top: 52px;
+  left: 53px;
   width: 338px;
   height: 237px;
   margin: 0;
   padding: 0;
+  overflow: auto;
   border: 0;
   outline: none;
   background: transparent;
-  resize: none;
   color: #000;
   font-size: 29px;
   line-height: normal;
-  text-transform: none;
+  overflow-wrap: anywhere;
 }
 
-.paper__text::placeholder {
+.letter-input {
+  resize: none;
+}
+
+.letter-input::placeholder {
   color: rgba(0, 0, 0, 0.5);
-  text-transform: none;
 }
 
-.send-button,
-.water-screen__restart {
+.letter-form {
   position: absolute;
-  left: 50%;
-  border: 1px solid #000;
-  border-radius: 0;
-  background: #fff;
-  color: #000;
-  cursor: pointer;
-  transform: translateX(-50%);
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .send-button {
-  top: 620px;
+  position: absolute;
+  top: 369px;
+  left: 50%;
   padding: 8px 18px;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
   font-size: 18px;
-  display: none;
-}
-
-.send-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-.is-writing .send-button {
-  display: block;
-}
-
-.send-button:focus-visible,
-.water-screen__restart:focus-visible {
-  outline: 2px dashed #000;
-  outline-offset: 4px;
-}
-
-.water-screen {
-  position: absolute;
-  z-index: 5;
-  display: none;
-  box-sizing: border-box;
-  inset: 4.25vh 1.8vw 0;
-  background: #fff;
-  border-top: 2px solid #000;
-}
-
-.is-sending .stage {
-  display: none;
-}
-
-.is-sending .water-screen {
-  display: block;
-}
-
-.water-screen__water {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.water__definitions {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
-.water__float {
-  position: absolute;
-  top: var(--y);
-  left: 0;
-  width: var(--size);
-  height: calc(var(--size) * 1.68235);
-  margin-left: var(--x);
-}
-
-.water__bottle {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  /* Match the curved lower edge to the wave drawn over each bottle. */
-  clip-path: polygon(0 0, 100% 0, 100% 89.7%, 90% 90.1%, 80% 90%, 70% 88.9%, 60% 87.2%, 50% 86%, 40% 85.6%, 30% 86.4%, 20% 88.2%, 10% 89.5%, 0 89.8%);
-}
-
-.water__bottle img {
-  position: absolute;
-  display: block;
-  width: 100%;
-  height: auto;
-  transform: rotate(var(--angle));
-}
-
-.water__wave,
-.water__wave-only {
-  position: absolute;
-  width: clamp(12px, calc(var(--size, var(--width)) * 1.4), 150px);
-  height: auto;
-  overflow: visible;
-  fill: none;
-  stroke: #000;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-
-.water__wave {
-  z-index: 2;
-  top: calc(var(--size) * 1.38);
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.water__wave-only {
-  top: var(--y);
-  left: var(--x);
-  width: var(--width);
-}
-
-.water__wave use,
-.water__wave-only use {
-  fill: none;
-  stroke: currentColor;
-}
-
-.water-screen__restart {
-  position: absolute;
-  bottom: 3%;
-  left: 50%;
-  z-index: 3;
-  padding: 0.5em 0.65em;
-  border: 1.5px solid #000;
-  border-radius: 0.65em;
-  background: #fff;
-  color: #000;
+  white-space: nowrap;
   cursor: pointer;
-  font-size: clamp(18px, 4vh, 30px);
-  line-height: 1.15;
-  text-transform: none;
   transform: translateX(-50%);
+}
+
+.form-feedback {
+  position: absolute;
+  top: 423px;
+  left: -418px;
+  width: 1280px;
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
 }
 
 .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
