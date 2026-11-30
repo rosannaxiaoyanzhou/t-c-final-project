@@ -99,7 +99,50 @@
 
   function fit() {
     var scale = Math.min(1, window.innerWidth / stageWidth, window.innerHeight / stageHeight);
+    var compact = window.innerWidth < 600;
+    var heroPhysicalSize = compact ? 50 : 85;
+    var heroTop = compact ? 50 / scale : 270;
+    var paperScale = Math.min(
+      1,
+      Math.max(0.2, (window.innerWidth - 32) / 444),
+      Math.max(0.2, (window.innerHeight - 150) / 329)
+    );
+    var paperLayoutScale = paperScale / scale;
+    var paperWidth = 444 * paperLayoutScale;
+    var paperHeight = 329 * paperLayoutScale;
+    var feedbackWidth = Math.min(stageWidth, (window.innerWidth - 32) / scale);
+    var stageLeft = (window.innerWidth - stageWidth * scale) / 2;
+    var stageTop = (window.innerHeight - stageHeight * scale) / 2;
+
     document.documentElement.style.setProperty("--stage-scale", scale);
+    document.documentElement.style.setProperty("--hero-top", heroTop + "px");
+    document.documentElement.style.setProperty("--hero-size", heroPhysicalSize / scale + "px");
+    document.documentElement.style.setProperty("--hero-half-size", heroPhysicalSize / 2 / scale + "px");
+    document.documentElement.style.setProperty("--caption-size", 29 / scale + "px");
+    document.documentElement.style.setProperty("--back-left", (28 - stageLeft) / scale + "px");
+    document.documentElement.style.setProperty("--back-top", (28 - stageTop) / scale + "px");
+    document.documentElement.style.setProperty("--back-size", 48 / scale + "px");
+    document.documentElement.style.setProperty("--back-icon-size", 32 / scale + "px");
+    document.documentElement.style.setProperty("--back-stroke-size", 1.5 / scale);
+    document.documentElement.style.setProperty("--paper-width", paperWidth + "px");
+    document.documentElement.style.setProperty("--paper-height", paperHeight + "px");
+    document.documentElement.style.setProperty("--paper-left", 640 - paperWidth / 2 + "px");
+    document.documentElement.style.setProperty("--paper-top", 416 - paperHeight / 2 + "px");
+    document.documentElement.style.setProperty("--paper-art-width", 329 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--paper-art-height", 444.15 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--paper-text-left", 53 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--paper-text-top", 52 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--paper-text-width", 338 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--paper-text-height", 237 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--paper-font-size", 29 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--send-top", 369 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--send-font-size", 18 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--send-padding-block", 8 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--send-padding-inline", 18 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--send-border-size", paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--feedback-top", 423 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--feedback-width", feedbackWidth + "px");
+    document.documentElement.style.setProperty("--feedback-font-size", 16 * paperLayoutScale + "px");
   }
 
   function showLandingMessage(message) {

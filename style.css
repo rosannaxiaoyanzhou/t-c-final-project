@@ -54,12 +54,14 @@ button {
 .letter-screen {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .stage {
   position: relative;
+  flex: none;
   width: 1280px;
   height: 832px;
   transform: scale(var(--stage-scale));
@@ -106,9 +108,9 @@ button {
 
 .hero-bottle {
   z-index: 3;
-  top: 270px;
-  left: calc(50% - 42.5px);
-  width: 85px;
+  top: var(--hero-top, 270px);
+  left: calc(50% - var(--hero-half-size, 42.5px));
+  width: var(--hero-size, 85px);
 }
 
 .caption {
@@ -118,7 +120,7 @@ button {
   left: 0;
   width: 100%;
   margin: 0;
-  font-size: 29px;
+  font-size: var(--caption-size, 29px);
   line-height: 1.15;
   text-align: center;
 }
@@ -168,11 +170,11 @@ button {
 .back-button {
   position: absolute;
   z-index: 1;
-  top: 28px;
-  left: 28px;
+  top: var(--back-top, 28px);
+  left: var(--back-left, 28px);
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: var(--back-size, 48px);
+  height: var(--back-size, 48px);
   padding: 8px;
   place-items: center;
   border: 0;
@@ -182,39 +184,39 @@ button {
 
 .back-button svg {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: var(--back-icon-size, 32px);
+  height: var(--back-icon-size, 32px);
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.5;
+  stroke-width: var(--back-stroke-size, 1.5);
 }
 
 .paper {
   position: absolute;
-  top: 251px;
-  left: 418px;
-  width: 444px;
-  height: 329px;
+  top: var(--paper-top, 251px);
+  left: var(--paper-left, 418px);
+  width: var(--paper-width, 444px);
+  height: var(--paper-height, 329px);
 }
 
 .paper__drawing {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 329px;
-  height: 444.15px;
+  width: var(--paper-art-width, 329px);
+  height: var(--paper-art-height, 444.15px);
   transform: translate(-50%, -50%) rotate(-90deg);
 }
 
 .paper__text,
 .letter-input {
   position: absolute;
-  top: 52px;
-  left: 53px;
-  width: 338px;
-  height: 237px;
+  top: var(--paper-text-top, 52px);
+  left: var(--paper-text-left, 53px);
+  width: var(--paper-text-width, 338px);
+  height: var(--paper-text-height, 237px);
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -222,7 +224,7 @@ button {
   outline: none;
   background: transparent;
   color: #000;
-  font-size: 29px;
+  font-size: var(--paper-font-size, 29px);
   line-height: normal;
   overflow-wrap: anywhere;
 }
@@ -245,13 +247,13 @@ button {
 
 .send-button {
   position: absolute;
-  top: 369px;
+  top: var(--send-top, 369px);
   left: 50%;
-  padding: 8px 18px;
-  border: 1px solid #000;
+  padding: var(--send-padding-block, 8px) var(--send-padding-inline, 18px);
+  border: var(--send-border-size, 1px) solid #000;
   border-radius: 0;
   background: #fff;
-  font-size: 18px;
+  font-size: var(--send-font-size, 18px);
   white-space: nowrap;
   cursor: pointer;
   transform: translateX(-50%);
@@ -259,12 +261,13 @@ button {
 
 .form-feedback {
   position: absolute;
-  top: 423px;
-  left: -418px;
-  width: 1280px;
+  top: var(--feedback-top, 423px);
+  left: 50%;
+  width: var(--feedback-width, 1280px);
   margin: 0;
-  font-size: 16px;
+  font-size: var(--feedback-font-size, 16px);
   text-align: center;
+  transform: translateX(-50%);
 }
 
 .visually-hidden {
