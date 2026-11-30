@@ -69,10 +69,117 @@
         <textarea class="paper__text" id="letter" placeholder="Start writing here"></textarea>
       </div>
 
-      <!-- Drawing layer for the letter once it is out of the bottle: the string
-           is pulled loose, the paper unrolls top → bottom, then it grows to
-           the full paper size. main.js draws it every frame. -->
-      <svg class="unroll" id="unroll" width="1280" height="832" viewBox="0 0 1280 832" aria-hidden="true"></svg>
+      <button class="send-button" id="send-bottle" type="button" disabled>Send bottle</button>
+
+    </div>
+
+    <section class="water-screen" id="water-screen" aria-label="Bottles drifting in the water" aria-hidden="true">
+      <svg class="water__definitions" aria-hidden="true">
+        <defs>
+          <path id="water-wave" d="M0 16 C24 20 44 20 63 13 S101 8 123 15 S164 20 200 15" />
+        </defs>
+      </svg>
+      <div class="water-screen__water" aria-hidden="true">
+        <svg class="water__wave-only" viewBox="0 0 200 30" style="--x: 6%; --y: 3.3%; --width: 34px"><use href="#water-wave" /></svg>
+        <svg class="water__wave-only" viewBox="0 0 200 30" style="--x: 13%; --y: 4.8%; --width: 34px"><use href="#water-wave" /></svg>
+        <svg class="water__wave-only" viewBox="0 0 200 30" style="--x: 18%; --y: 11.5%; --width: 52px"><use href="#water-wave" /></svg>
+        <svg class="water__wave-only" viewBox="0 0 200 30" style="--x: 38%; --y: 4.5%; --width: 42px"><use href="#water-wave" /></svg>
+        <div class="water__float" style="--x: 1.8%; --y: 7.4%; --size: 2.1vh; --angle: -9deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 15.5%; --y: 4%; --size: 1.2vh; --angle: -10deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 25.8%; --y: 0.7%; --size: 1.8vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 44%; --y: 5.7%; --size: 2vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 52.4%; --y: 0.5%; --size: 2.3vh; --angle: -7deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 64.5%; --y: 1.8%; --size: 2vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 79.5%; --y: 0.6%; --size: 2.3vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 91.8%; --y: 2.9%; --size: 2vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 95.6%; --y: 7%; --size: 2.3vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 71.8%; --y: 9%; --size: 2.5vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 9.7%; --y: 14%; --size: 3.8vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 30.8%; --y: 12.5%; --size: 3.8vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 58.8%; --y: 17%; --size: 3.1vh; --angle: -10deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 84.8%; --y: 14.5%; --size: 3.3vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 2.7%; --y: 26.4%; --size: 5.8vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 21.9%; --y: 24.5%; --size: 4.7vh; --angle: 12deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 47.4%; --y: 25.4%; --size: 5.3vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 74.4%; --y: 24.1%; --size: 5.1vh; --angle: 10deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 96.3%; --y: 28.4%; --size: 5.1vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 12.1%; --y: 38.6%; --size: 4.5vh; --angle: 10deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 36.5%; --y: 36.9%; --size: 5vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 64.3%; --y: 36.8%; --size: 6.5vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 86%; --y: 37.2%; --size: 4.7vh; --angle: -10deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 4%; --y: 52%; --size: 8vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 27.5%; --y: 46.5%; --size: 9.5vh; --angle: 10deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 52.8%; --y: 53.2%; --size: 6vh; --angle: -8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 83.3%; --y: 50%; --size: 8.5vh; --angle: 11deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 16.3%; --y: 61%; --size: 11vh; --angle: -12deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 40.3%; --y: 55%; --size: 13vh; --angle: 8deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 67.5%; --y: 60%; --size: 10vh; --angle: -10deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+        <div class="water__float" style="--x: 82.4%; --y: 66.5%; --size: 12vh; --angle: 12deg">
+          <div class="water__bottle"><img src="assets/bottle.svg" alt=""></div><svg class="water__wave" viewBox="0 0 200 30"><use href="#water-wave" /></svg>
+        </div>
+      </div>
+      <button class="water-screen__restart" id="add-bottle" type="button">Add a drift bottle</button>
+    </section>
   </main>
   <script src="main.js"></script>
 </body>

@@ -1,6 +1,7 @@
 @font-face {
   font-family: "Letters in a Bottle";
-  src: url("assets/fonts/lettersinabottleVF.ttf") format("truetype");
+  src: url("assets/fonts/lettersinabottle-blur.ttf") format("truetype");
+  font-weight: 400;
   font-display: block;
 }
 
@@ -8,17 +9,18 @@ body {
   background: #fff;
   color: #000;
   font-family: "Letters in a Bottle", sans-serif;
-  text-transform: uppercase; /* the site uses capitals only */
+  font-variation-settings: "BLUR" 0;
+  text-transform: uppercase;
 }
 
 button,
 input,
 textarea {
   font-family: inherit;
+  font-variation-settings: inherit;
   text-transform: inherit;
 }
 
-/* Full-window scene that holds the 1280 × 832 design canvas */
 .scene {
   position: fixed;
   inset: 0;
@@ -28,7 +30,6 @@ textarea {
   justify-content: center;
 }
 
-/* Design canvas, scaled down by main.js when the window is smaller */
 .stage {
   position: relative;
   flex: none;
@@ -37,22 +38,11 @@ textarea {
   transform: scale(var(--stage-scale, 1));
 }
 
-/* The bottle's move, resize and cap opening all share this duration.
-   main.js times the letter's untie / unroll / grow after it (see T there). */
-.stage {
-  --open-duration: 1.6s;
-  --open-ease: cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-/* ---------- Bottle ----------
-   The button sits where the opened bottle ends up ("Group 1" in
-   MacBook Air - 2). Before opening it is translated and scaled up so it
-   lands exactly on the home-page bottle (85 × 143 at 597, 273).
-   The pivot is the centre of the opened bottle. */
 .bottle {
   position: absolute;
   left: 344.64px;
   top: 216.74px;
+  z-index: 2;
   width: 58.9974px;
   height: 98.8328px;
   margin: 0;
@@ -60,10 +50,8 @@ textarea {
   border: 0;
   background: none;
   cursor: pointer;
-  z-index: 2; /* keep the letter above the paper */
   transform-origin: 29.5px 36.65px;
-  transform: translate(265.46px, 72.53px) scale(1.444) rotate(0deg);
-  transition: transform var(--open-duration) var(--open-ease);
+  transform: translate(265.46px, 72.53px) scale(1.444);
 }
 
 .bottle:focus-visible {
@@ -71,75 +59,45 @@ textarea {
   outline-offset: 6px;
 }
 
-.is-open .bottle {
-  cursor: default;
-  transform: translate(0, 0) scale(1) rotate(28.41deg);
-}
-
-/* Home-page bottle drawing (letter removed — it is its own element below),
-   drawn at its own 85 × 143 size and scaled into the button's box. It
-   crossfades into the Figma "Frame 4/5" bottle, whose cap can move. */
 .bottle__full {
   position: absolute;
   left: 0;
   top: 0;
-  transform-origin: 0 0;
   transform: scale(0.6925);
-  transition: opacity calc(var(--open-duration) * 0.5) ease-out;
 }
 
 .bottle__empty {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-  opacity: 0;
-  transition: opacity calc(var(--open-duration) * 0.5) ease-out;
+  display: none;
 }
 
-.is-open .bottle__full  { opacity: 0; }
-.is-open .bottle__empty { opacity: 1; }
-
-/* Rolled-up letter. Sits exactly where it is drawn in the home-page bottle
-   (scaled 0.6925 into the button's box); main.js animates it out of the
-   neck and to the middle of the paper, lying horizontal; main.js then
-   swaps it for a drawn copy it can untie and unroll. */
 .bottle__letter {
   position: absolute;
   left: 9.97px;
   top: 39.73px;
-  transform-origin: 50% 50%;
-  transform: scale(0.6925);
   pointer-events: none;
+  transform: scale(0.6925);
+  transform-origin: 50% 50%;
 }
 
-/* Cap: Figma "Frame 4" (closed) → "Frame 5" (open) */
-.bottle__cap {
-  transition: transform var(--open-duration) var(--open-ease);
-}
-
-.is-open .bottle__cap {
-  transform: translate(1.1px, -25.54px);
-}
-
-/* ---------- Home caption ---------- */
 .caption {
   position: absolute;
-  left: 0;
-  width: 1279px; /* centred under the bottle (x = 639.5) */
   top: 444px;
+  left: 0;
+  width: 1279px;
   margin: 0;
   font-size: 29px;
   text-align: center;
-  transition: opacity calc(var(--open-duration) * 0.4) ease-out;
 }
 
-.is-open .caption {
-  opacity: 0;
+.is-writing .bottle,
+.is-writing .caption,
+.is-sending .bottle,
+.is-sending .caption,
+.is-writing .send-button,
+.is-sending .send-button {
+  display: none;
 }
 
-/* ---------- Letter paper ----------
-   The drawing is portrait in the file and rotated -90° in the design. */
 .paper {
   position: absolute;
   left: 418px;
@@ -147,28 +105,12 @@ textarea {
   width: 444.15px;
   height: 329px;
   visibility: hidden;
-  /* Faded in by main.js once the unrolled letter has grown to this size */
   opacity: 0;
 }
 
-/* ---------- Unroll drawing layer (drawn by main.js) ---------- */
-.unroll {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 3;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.unroll path {
-  stroke: #000;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.is-open .paper {
+.is-writing .paper {
   visibility: visible;
+  opacity: 1;
 }
 
 .paper__drawing {
@@ -190,20 +132,153 @@ textarea {
   outline: none;
   background: transparent;
   resize: none;
+  color: #000;
   font-size: 29px;
   line-height: normal;
-  color: #000;
+  text-transform: none;
 }
 
 .paper__text::placeholder {
-  text-transform: uppercase;
   color: rgba(0, 0, 0, 0.5);
+  text-transform: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stage {
-    --open-duration: 0s;
-  }
+.send-button,
+.water-screen__restart {
+  position: absolute;
+  left: 50%;
+  border: 1px solid #000;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.send-button {
+  top: 620px;
+  padding: 8px 18px;
+  font-size: 18px;
+  display: none;
+}
+
+.send-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.is-writing .send-button {
+  display: block;
+}
+
+.send-button:focus-visible,
+.water-screen__restart:focus-visible {
+  outline: 2px dashed #000;
+  outline-offset: 4px;
+}
+
+.water-screen {
+  position: absolute;
+  z-index: 5;
+  display: none;
+  box-sizing: border-box;
+  inset: 4.25vh 1.8vw 0;
+  background: #fff;
+  border-top: 2px solid #000;
+}
+
+.is-sending .stage {
+  display: none;
+}
+
+.is-sending .water-screen {
+  display: block;
+}
+
+.water-screen__water {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.water__definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.water__float {
+  position: absolute;
+  top: var(--y);
+  left: 0;
+  width: var(--size);
+  height: calc(var(--size) * 1.68235);
+  margin-left: var(--x);
+}
+
+.water__bottle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  /* Match the curved lower edge to the wave drawn over each bottle. */
+  clip-path: polygon(0 0, 100% 0, 100% 89.7%, 90% 90.1%, 80% 90%, 70% 88.9%, 60% 87.2%, 50% 86%, 40% 85.6%, 30% 86.4%, 20% 88.2%, 10% 89.5%, 0 89.8%);
+}
+
+.water__bottle img {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(var(--angle));
+}
+
+.water__wave,
+.water__wave-only {
+  position: absolute;
+  width: clamp(12px, calc(var(--size, var(--width)) * 1.4), 150px);
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: #000;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.water__wave {
+  z-index: 2;
+  top: calc(var(--size) * 1.38);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.water__wave-only {
+  top: var(--y);
+  left: var(--x);
+  width: var(--width);
+}
+
+.water__wave use,
+.water__wave-only use {
+  fill: none;
+  stroke: currentColor;
+}
+
+.water-screen__restart {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  z-index: 3;
+  padding: 0.5em 0.65em;
+  border: 1.5px solid #000;
+  border-radius: 0.65em;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+  font-size: clamp(18px, 4vh, 30px);
+  line-height: 1.15;
+  text-transform: none;
+  transform: translateX(-50%);
 }
 
 .visually-hidden {
