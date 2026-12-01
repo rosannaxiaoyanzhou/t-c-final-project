@@ -31,7 +31,7 @@
           <div class="paper__text" id="letter-content" aria-live="polite" hidden></div>
           <form class="letter-form" id="letter-form" hidden>
             <label class="visually-hidden" for="letter-input">Your anonymous letter</label>
-            <textarea class="letter-input" id="letter-input" name="letter" placeholder="Write your letter here..." required></textarea>
+            <textarea class="letter-input" id="letter-input" name="letter" placeholder="Write your letter here..." maxlength="2000" required></textarea>
             <p class="form-feedback" id="form-feedback" role="alert"></p>
             <button class="send-button" type="submit">Send letter</button>
           </form>
@@ -39,6 +39,7 @@
       </div>
     </section>
   </main>
+  <script src="config.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

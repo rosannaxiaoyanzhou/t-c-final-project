@@ -259,6 +259,11 @@ button {
   transform: translateX(-50%);
 }
 
+.send-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 .form-feedback {
   position: absolute;
   top: var(--feedback-top, 423px);
