@@ -34,3 +34,21 @@ insert into public.letters (text, x, size, rotation, created_at)
 select 'Hi friend, this is the first letter in the bottle for this project. Hope you like it. Nice to meet you stranger.',
        606, 68, -8, '2026-01-01T00:00:00Z'
 where not exists (select 1 from public.letters);
+
+-- ---- Read counts (added later; safe to run this whole file again) ----
+-- Each time someone opens a letter it is read once more, and the letter is shown
+-- in the next blur level of the font. Visitors still cannot edit letters: the only
+-- change they can make is through read_letter, which adds one to the count.
+alter table public.letters add column if not exists reads integer not null default 0;
+
+create or replace function public.read_letter(letter_id uuid)
+returns integer
+language sql
+security definer
+set search_path = public
+as $$
+  update public.letters set reads = reads + 1 where id = letter_id returning reads;
+$$;
+
+revoke all on function public.read_letter(uuid) from public;
+grant execute on function public.read_letter(uuid) to anon, authenticated;

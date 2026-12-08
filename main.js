@@ -17,6 +17,8 @@
   // Far bottles are drawn at 80.6px wide, near ones at 136.5px, as in the design.
   var farScale = 80.6 / 136.5;
   var oceanTopRatio = 320 / 832;
+  // The font's blur masters: Regular, Blur, Soaked, Drowned, Dissolved.
+  var blurMasters = [0, 100, 200, 300, 400];
 
   var scene = document.getElementById("scene");
   var landingScreen = document.getElementById("landing-screen");
@@ -70,6 +72,7 @@
       rotation: finiteOr(raw.rotation, 0),
       vx: finiteOr(raw.vx, 0),
       spin: finiteOr(raw.spin, 0),
+      reads: Math.max(0, Math.floor(finiteOr(raw.reads, 0))),
       createdAt: typeof raw.created_at === "string" ? raw.created_at : ""
     };
   }
@@ -110,7 +113,7 @@
     var filter = since ? "&created_at=gt." + encodeURIComponent(since) : "";
 
     function fetchPage(offset) {
-      var path = "letters?select=id,text,x,size,rotation,vx,spin,created_at" +
+      var path = "letters?select=*" +
         "&order=created_at.asc,id.asc" + filter +
         "&limit=" + pageSize + "&offset=" + offset;
       return remoteRequest(path).then(function (rows) {
@@ -140,6 +143,19 @@
         throw new Error("Supabase did not return the saved letter.");
       }
       return saved;
+    });
+  }
+
+  // Counts one more read of a letter and returns its new total.
+  function recordRemoteRead(letterId) {
+    return remoteRequest("rpc/read_letter", {
+      method: "POST",
+      body: { letter_id: letterId }
+    }).then(function (total) {
+      if (!Number.isFinite(total)) {
+        throw new Error("Supabase did not return a read count for letter " + letterId + ".");
+      }
+      return total;
     });
   }
 
@@ -268,12 +284,43 @@
       return;
     }
     returnFocus = button;
+    // The first reader sees the letter clear; each later reading shows it in the
+    // next, blurrier master of the font, and it stays at the last one after that.
+    letter.reads += 1;
+    showLetterBlur(letter.reads);
+    recordRead(letter);
     letterContent.textContent = letter.text;
     letterContent.hidden = false;
     letterForm.hidden = true;
     backButton.setAttribute("aria-label", "Back to the sea");
     setScreen("reading");
     focusQuietly(backButton);
+  }
+
+  function showLetterBlur(readNumber) {
+    var level = Math.min(Math.max(readNumber, 1) - 1, blurMasters.length - 1);
+    letterContent.style.fontVariationSettings = '"BLUR" ' + blurMasters[level];
+  }
+
+  function recordRead(letter) {
+    if (!shared) {
+      writeLocalLetters();
+      return;
+    }
+    if (letter.id === "first-letter") {
+      return;
+    }
+    recordRemoteRead(letter.id)
+      .then(function (total) {
+        letter.reads = total;
+        // Someone else may have read it at the same moment; show the true count.
+        if (mode === "reading" && letterContent.textContent === letter.text) {
+          showLetterBlur(total);
+        }
+      })
+      .catch(function (error) {
+        console.error("Could not record that this letter was read:", error);
+      });
   }
 
   function openSea(focusTarget) {
@@ -642,6 +689,7 @@
       rotation: randomBetween(-22, 22),
       vx: 0,
       spin: 0,
+      reads: 0,
       createdAt: ""
     };
 
