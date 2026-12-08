@@ -4,36 +4,54 @@
   var supabaseKey = String(config.supabaseAnonKey || "");
   var shared = Boolean(supabaseUrl && supabaseKey);
   var localStorageKey = "anonymous-drift-bottles-v2";
-  var visitedKey = "anonymous-drift-bottles-visited";
   var pollInterval = 15000;
   var maxLetterLength = 2000;
   var firstLetter = "Hi friend, this is the first letter in the bottle for this project. Hope you like it. Nice to meet you stranger.";
   var stageWidth = 1280;
   var stageHeight = 832;
-  var physicsStep = 1 / 120;
+
+  // Floating bottle drawing (assets/bottle-float.svg) and where its waterline sits.
+  var bottleArtWidth = 136.5;
+  var bottleArtHeight = 183.75;
+  var bottleWaterline = 0.75;
+  // Far bottles are drawn at 80.6px wide, near ones at 136.5px, as in the design.
+  var farScale = 80.6 / 136.5;
+  var oceanTopRatio = 320 / 832;
+
   var scene = document.getElementById("scene");
   var landingScreen = document.getElementById("landing-screen");
   var letterScreen = document.getElementById("letter-screen");
-  var fallingField = document.getElementById("falling-field");
+  var seaScreen = document.getElementById("sea-screen");
   var writeBottle = document.getElementById("write-bottle");
+  var seaLink = document.getElementById("sea-link");
   var backButton = document.getElementById("back-button");
+  var seaBack = document.getElementById("sea-back");
+  var seaTitle = document.getElementById("sea-title");
+  var seaFeedback = document.getElementById("sea-feedback");
+  var driftField = document.getElementById("drift-field");
   var letterContent = document.getElementById("letter-content");
   var letterForm = document.getElementById("letter-form");
   var letterInput = document.getElementById("letter-input");
   var sendButton = letterForm.querySelector(".send-button");
   var formFeedback = document.getElementById("form-feedback");
-  var landingFeedback = document.getElementById("landing-feedback");
+
   var letters = [];
   var knownIds = {};
-  var physics = [];
+  var floats = [];
+  var mode = "landing";
   var returnFocus = writeBottle;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var rafRunning = false;
-  var previousFrame = 0;
-  var physicsBacklog = 0;
   var feedbackTimer = 0;
   var latestCreatedAt = "";
   var sending = false;
+  var lettersLoaded = false;
+
+  var sea = { width: 0, height: 0, top: 0, bottom: 0, sizeFactor: 1 };
+  // The sea turns slowly around its middle, clockwise or not, chosen per visit.
+  var gyreDirection = Math.random() < 0.5 ? -1 : 1;
+  var seaTime = 0;
+  var rafId = 0;
+  var previousFrame = 0;
 
   function finiteOr(value, fallback) {
     var number = Number(value);
@@ -149,34 +167,6 @@
     }
   }
 
-  function isFirstVisit() {
-    try {
-      var visited = window.localStorage.getItem(visitedKey);
-      window.localStorage.setItem(visitedKey, "1");
-      return visited === null;
-    } catch (error) {
-      return true;
-    }
-  }
-
-  function trackCreatedAt(letter) {
-    if (letter.createdAt && letter.createdAt > latestCreatedAt) {
-      latestCreatedAt = letter.createdAt;
-    }
-  }
-
-  function addLetters(newLetters, shouldFall) {
-    newLetters.forEach(function (letter) {
-      trackCreatedAt(letter);
-      if (knownIds[letter.id]) {
-        return;
-      }
-      knownIds[letter.id] = true;
-      letters.push(letter);
-      createBottleElement(letter, shouldFall);
-    });
-  }
-
   function fit() {
     var scale = Math.min(1, window.innerWidth / stageWidth, window.innerHeight / stageHeight);
     var compact = window.innerWidth < 600;
@@ -199,6 +189,7 @@
     document.documentElement.style.setProperty("--hero-size", heroPhysicalSize / scale + "px");
     document.documentElement.style.setProperty("--hero-half-size", heroPhysicalSize / 2 / scale + "px");
     document.documentElement.style.setProperty("--caption-size", 29 / scale + "px");
+    document.documentElement.style.setProperty("--sea-link-size", 16 / scale + "px");
     document.documentElement.style.setProperty("--back-left", (28 - stageLeft) / scale + "px");
     document.documentElement.style.setProperty("--back-top", (28 - stageTop) / scale + "px");
     document.documentElement.style.setProperty("--back-size", 48 / scale + "px");
@@ -225,25 +216,37 @@
     document.documentElement.style.setProperty("--feedback-font-size", 16 * paperLayoutScale + "px");
   }
 
-  function showLandingMessage(message) {
-    window.clearTimeout(feedbackTimer);
-    landingFeedback.textContent = message;
-    landingFeedback.classList.add("is-visible");
-    feedbackTimer = window.setTimeout(function () {
-      landingFeedback.classList.remove("is-visible");
-      landingFeedback.textContent = "";
-    }, 6000);
+  function randomBetween(min, max) {
+    return min + Math.random() * (max - min);
   }
 
-  function setScreen(mode) {
-    scene.classList.toggle("is-writing", mode === "writing");
-    scene.classList.toggle("is-reading", mode === "reading");
-    landingScreen.setAttribute("aria-hidden", String(mode !== "landing"));
-    letterScreen.setAttribute("aria-hidden", String(mode === "landing"));
-    letterScreen.setAttribute(
-      "aria-label",
-      mode === "reading" ? "Anonymous letter" : "Write an anonymous letter"
-    );
+  function createId() {
+    return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
+  // ---- Screens ----
+
+  function setScreen(next) {
+    mode = next;
+    scene.classList.toggle("is-writing", next === "writing");
+    scene.classList.toggle("is-reading", next === "reading");
+    scene.classList.toggle("is-sea", next === "sea");
+    landingScreen.setAttribute("aria-hidden", String(next !== "landing"));
+    letterScreen.setAttribute("aria-hidden", String(next !== "writing" && next !== "reading"));
+    seaScreen.setAttribute("aria-hidden", String(next !== "sea"));
+    letterScreen.setAttribute("aria-label", next === "reading" ? "Anonymous letter" : "Write an anonymous letter");
+    if (next === "sea") {
+      measureSea();
+      startDrift();
+    } else {
+      stopDrift();
+    }
+  }
+
+  function focusQuietly(target) {
+    if (target && target.isConnected) {
+      target.focus({ preventScroll: true });
+    }
   }
 
   function openComposer() {
@@ -251,174 +254,353 @@
     letterContent.hidden = true;
     letterForm.hidden = false;
     formFeedback.textContent = "";
-    backButton.setAttribute("aria-label", "Back to the bottles");
+    backButton.setAttribute("aria-label", "Back to the first page");
     setScreen("writing");
-    letterInput.focus({ preventScroll: true });
+    focusQuietly(letterInput);
   }
 
-  function openLetter(bottle) {
+  function openLetter(button) {
     var letter = letters.find(function (item) {
-      return item.id === bottle.dataset.letterId;
+      return item.id === button.dataset.letterId;
     });
-
     if (!letter) {
-      console.error("Bottle references a missing letter:", bottle.dataset.letterId);
+      console.error("Bottle references a missing letter:", button.dataset.letterId);
       return;
     }
-
-    returnFocus = bottle;
+    returnFocus = button;
     letterContent.textContent = letter.text;
     letterContent.hidden = false;
     letterForm.hidden = true;
-    backButton.setAttribute("aria-label", "Back to the bottles");
+    backButton.setAttribute("aria-label", "Back to the sea");
     setScreen("reading");
-    backButton.focus({ preventScroll: true });
+    focusQuietly(backButton);
   }
 
-  function returnToLanding(focusTarget) {
+  function openSea(focusTarget) {
+    setScreen("sea");
+    focusQuietly(focusTarget || seaBack);
+  }
+
+  function openLanding(focusTarget) {
     setScreen("landing");
-    var target = focusTarget || returnFocus;
-    if (target && target.isConnected) {
-      target.focus({ preventScroll: true });
+    focusQuietly(focusTarget || writeBottle);
+  }
+
+  function goBack() {
+    if (mode === "reading") {
+      openSea(returnFocus);
+    } else if (mode === "writing" || mode === "sea") {
+      openLanding(mode === "sea" ? seaLink : writeBottle);
     }
   }
 
-  function randomBetween(min, max) {
-    return min + Math.random() * (max - min);
+  function showSeaMessage(message) {
+    window.clearTimeout(feedbackTimer);
+    seaFeedback.textContent = message;
+    seaFeedback.classList.add("is-visible");
+    feedbackTimer = window.setTimeout(function () {
+      seaFeedback.classList.remove("is-visible");
+      seaFeedback.textContent = "";
+    }, 6000);
   }
 
-  // The fall is simulated with a fixed time step, so the same letter always
-  // comes to rest in the same place for every visitor.
-  function makeBody(letter) {
-    var width = Math.max(40, Math.min(100, letter.size));
-    var height = width * 143 / 85;
-    return {
-      letter: letter,
-      x: Math.max(0, Math.min(stageWidth - width, letter.x)),
-      y: -height - 140,
-      width: width,
-      height: height,
-      vx: letter.vx,
-      vy: 0,
-      angle: letter.rotation,
-      angularVelocity: letter.spin
-    };
-  }
+  var numberWords = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+    "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
 
-  function stepBody(state, delta) {
-    var gravity = 980;
-    var floor = stageHeight - state.height;
-
-    state.vy += gravity * delta;
-    state.x += state.vx * delta;
-    state.y += state.vy * delta;
-    state.angle += state.angularVelocity * delta;
-
-    if (state.x < 0) {
-      state.x = 0;
-      state.vx = Math.abs(state.vx) * 0.2;
-      state.angularVelocity *= -0.65;
-    } else if (state.x + state.width > stageWidth) {
-      state.x = stageWidth - state.width;
-      state.vx = -Math.abs(state.vx) * 0.2;
-      state.angularVelocity *= -0.65;
+  function updateSeaTitle() {
+    var count = floats.length;
+    if (!lettersLoaded) {
+      seaTitle.textContent = "Looking out to sea...";
+    } else if (count === 0) {
+      seaTitle.textContent = "The sea is quiet today";
+    } else if (count === 1) {
+      seaTitle.textContent = "One drift bottle is floating by — catch it";
+    } else {
+      seaTitle.textContent = (numberWords[count] || count) + " drift bottles are floating by — catch one";
     }
+  }
 
-    if (state.y >= floor) {
-      state.y = floor;
-      if (state.vy > 42) {
-        state.vy = -state.vy * 0.16;
-        state.vx *= 0.82;
-        state.angularVelocity *= 0.55;
-      } else {
-        state.vy = 0;
-        state.vx *= 0.78;
-        state.angularVelocity *= 0.55;
+  // ---- The sea: bottles drifting on water currents ----
+
+  function measureSea() {
+    var oldWidth = sea.width;
+    var oldTop = sea.top;
+    var oldBottom = sea.bottom;
+
+    sea.width = window.innerWidth;
+    sea.height = window.innerHeight;
+    sea.sizeFactor = Math.max(0.5, Math.min(1, sea.width / 1100, sea.height / stageHeight));
+    // The first wave crest of the ocean line sits 10px below its top edge.
+    sea.top = sea.height * oceanTopRatio + 10 + 34 * sea.sizeFactor;
+    sea.bottom = sea.height - bottleArtHeight * (1 - bottleWaterline) * sea.sizeFactor - 20;
+    if (sea.bottom < sea.top + 40) {
+      sea.bottom = sea.top + 40;
+    }
+    seaScreen.style.setProperty("--ocean-top", sea.height * oceanTopRatio + "px");
+
+    if (oldWidth) {
+      floats.forEach(function (bottle) {
+        bottle.x = bottle.x / oldWidth * sea.width;
+        bottle.y = sea.top + (bottle.y - oldTop) / (oldBottom - oldTop) * (sea.bottom - sea.top);
+        keepOnScreen(bottle);
+        placeBottle(bottle);
+      });
+    }
+  }
+
+  function depthOf(y) {
+    return Math.max(0, Math.min(1, (y - sea.top) / (sea.bottom - sea.top)));
+  }
+
+  function scaleAt(y) {
+    return sea.sizeFactor * (farScale + (1 - farScale) * depthOf(y));
+  }
+
+  // The current is a sum of swirling cells that fit exactly inside the sea:
+  // water runs along the edges but never into them, and never bunches up
+  // anywhere, so bottles keep circulating over the whole sea instead of
+  // collecting against a side. The cells strengthen and fade over time, which
+  // keeps the bottles mixing like they are riding shifting currents.
+  // Each mode: [cells across, cells down, strength, speed of change].
+  var currentModes = [
+    [1, 1, 1.0, 0],
+    [2, 1, 0.55, 0.050],
+    [1, 2, 0.45, 0.037],
+    [3, 2, 0.35, 0.061],
+    [4, 1, 0.30, 0.043]
+  ];
+  var modePhases = currentModes.map(function () {
+    return Math.random() * Math.PI * 2;
+  });
+
+  function currentAt(x, y, t) {
+    var strength = 24 * sea.sizeFactor;
+    var inset = halfWidthAt(sea.bottom);
+    var left = inset;
+    var width = Math.max(1, sea.width - inset * 2);
+    var height = Math.max(1, sea.bottom - sea.top);
+    var X = Math.max(0, Math.min(1, (x - left) / width));
+    var Y = Math.max(0, Math.min(1, (y - sea.top) / height));
+    var u = 0;
+    var v = 0;
+
+    currentModes.forEach(function (mode, index) {
+      var m = mode[0];
+      var n = mode[1];
+      var weight = index === 0
+        ? gyreDirection * mode[2]
+        : mode[2] * Math.sin(t * mode[3] + modePhases[index]);
+      var sx = Math.sin(m * Math.PI * X);
+      var cx = Math.cos(m * Math.PI * X);
+      var sy = Math.sin(n * Math.PI * Y);
+      var cy = Math.cos(n * Math.PI * Y);
+      // Stream function psi = sin(m pi X) sin(n pi Y); u = dpsi/dy, v = -dpsi/dx.
+      // Horizontal speed is normalised to strength; vertical follows from it.
+      u += weight * strength * sx * cy;
+      v -= weight * strength * (m * height) / (n * width) * cx * sy;
+    });
+
+    return { u: u, v: v };
+  }
+
+  function placeBottle(bottle) {
+    var scale = scaleAt(bottle.y);
+    var bob = reduceMotion ? 0 : 3 * scale * Math.sin(seaTime * 1.3 + bottle.phase);
+    bottle.element.style.transform =
+      "translate3d(" + bottle.x.toFixed(1) + "px," + (bottle.y + bob).toFixed(1) + "px,0)" +
+      " rotate(" + bottle.angle.toFixed(2) + "deg) scale(" + scale.toFixed(3) + ")" +
+      " translate(-50%," + (-bottleWaterline * 100) + "%)";
+    var layer = Math.round(bottle.y);
+    if (layer !== bottle.layer) {
+      bottle.layer = layer;
+      bottle.element.style.zIndex = String(layer);
+    }
+  }
+
+  // How far a bottle's centre must stay from the left and right edges so the
+  // whole drawing (including a slight tilt) remains on screen.
+  function halfWidthAt(y) {
+    return bottleArtWidth * scaleAt(y) / 2 + 8;
+  }
+
+  function spawnPosition(how) {
+    var y = randomBetween(sea.top, sea.bottom);
+    if (how === "upstream") {
+      // New letters from others appear at the edge the current flows in from.
+      var flow = currentAt(sea.width / 2, y, seaTime);
+      var half = halfWidthAt(y);
+      return { x: flow.u >= 0 ? half : sea.width - half, y: y };
+    }
+    if (how === "front") {
+      return { x: sea.width * randomBetween(0.4, 0.6), y: sea.top + (sea.bottom - sea.top) * 0.7 };
+    }
+    // Scatter, keeping a little distance from bottles already afloat.
+    var best = null;
+    for (var attempt = 0; attempt < 12; attempt += 1) {
+      var cy = randomBetween(sea.top, sea.bottom);
+      var ch = halfWidthAt(cy);
+      var candidate = { x: randomBetween(ch, Math.max(ch, sea.width - ch)), y: cy };
+      var nearest = Infinity;
+      floats.forEach(function (other) {
+        nearest = Math.min(nearest, Math.hypot(other.x - candidate.x, (other.y - candidate.y) * 1.6));
+      });
+      if (!best || nearest > best.distance) {
+        best = { x: candidate.x, y: candidate.y, distance: nearest };
       }
-
-      if (Math.abs(state.vy) < 30 && Math.abs(state.vx) < 8 && Math.abs(state.angularVelocity) < 10) {
-        state.vy = 0;
-        state.vx = 0;
-        state.angularVelocity = 0;
-      }
     }
-
-    return state.y >= floor && state.vy === 0 && state.vx === 0 && state.angularVelocity === 0;
+    return best;
   }
 
-  function restingBody(letter) {
-    var state = makeBody(letter);
-    for (var steps = 0; steps < 20000 && !stepBody(state, physicsStep); steps += 1) {}
-    return state;
-  }
-
-  function placeBody(state) {
-    state.element.style.transform =
-      "translate3d(" + state.x + "px, " + state.y + "px, 0) rotate(" + state.angle + "deg)";
-  }
-
-  function createBottleElement(letter, shouldFall) {
+  function launchBottle(letter, how) {
     var button = document.createElement("button");
     var image = document.createElement("img");
-    var state = shouldFall && !reduceMotion ? makeBody(letter) : restingBody(letter);
+    var position = spawnPosition(how);
+    var bottle = {
+      letter: letter,
+      element: button,
+      x: position.x,
+      y: position.y,
+      vx: 0,
+      vy: 0,
+      angle: randomBetween(-10, 10),
+      phase: Math.random() * Math.PI * 2,
+      layer: null
+    };
 
-    state.element = button;
-    button.className = "falling-bottle";
+    button.className = "drift-bottle" + (how === "front" ? " is-new" : "");
     button.type = "button";
     button.dataset.letterId = letter.id;
     button.setAttribute("aria-label", "Read an anonymous letter");
-    button.style.width = state.width + "px";
-
-    image.src = "assets/bottle.svg";
-    image.width = 85;
-    image.height = 143;
+    image.src = "assets/bottle-float.svg";
+    image.width = bottleArtWidth;
+    image.height = bottleArtHeight;
     image.alt = "";
     button.appendChild(image);
-    fallingField.appendChild(button);
-    placeBody(state);
+    driftField.appendChild(button);
 
-    if (shouldFall && !reduceMotion) {
-      physics.push(state);
-      startPhysics();
-    }
-
+    var flow = currentAt(bottle.x, bottle.y, seaTime);
+    bottle.vx = flow.u;
+    bottle.vy = flow.v;
+    floats.push(bottle);
+    placeBottle(bottle);
     return button;
   }
 
-  function physicsFrame(timestamp) {
-    if (physics.length === 0) {
-      rafRunning = false;
-      previousFrame = 0;
-      physicsBacklog = 0;
-      return;
-    }
+  function stepDrift(delta) {
+    var follow = Math.min(1, delta * 0.8);
+    seaTime += delta;
 
-    physicsBacklog += previousFrame === 0 ? 0 : Math.min((timestamp - previousFrame) / 1000, 0.05);
-    previousFrame = timestamp;
+    floats.forEach(function (bottle, index) {
+      var flow = currentAt(bottle.x, bottle.y, seaTime);
+      var pushX = 0;
+      var pushY = 0;
+      var reach = bottleArtWidth * scaleAt(bottle.y) * 0.9;
 
-    while (physicsBacklog >= physicsStep) {
-      physicsBacklog -= physicsStep;
-      for (var index = physics.length - 1; index >= 0; index -= 1) {
-        if (stepBody(physics[index], physicsStep)) {
-          placeBody(physics[index]);
-          physics.splice(index, 1);
+      // Bottles nudge apart instead of piling up on one another.
+      for (var other = index + 1; other < floats.length; other += 1) {
+        var neighbour = floats[other];
+        var dx = bottle.x - neighbour.x;
+        var dy = (bottle.y - neighbour.y) * 1.6;
+        var distance = Math.hypot(dx, dy);
+        if (distance > 0.01 && distance < reach) {
+          var force = (reach - distance) / reach * 30;
+          dx /= distance;
+          dy /= distance;
+          pushX += dx * force;
+          pushY += dy * force * 0.4;
+          neighbour.vx -= dx * force * delta;
+          neighbour.vy -= dy * force * 0.4 * delta;
         }
       }
-    }
 
-    physics.forEach(placeBody);
-    window.requestAnimationFrame(physicsFrame);
+      // Keep bottles on screen: soft banks turn them back before any edge.
+      var bandTop = sea.top + 14;
+      var bandBottom = sea.bottom - 6;
+      if (bottle.y < bandTop) {
+        pushY += (bandTop - bottle.y) * 0.9;
+      } else if (bottle.y > bandBottom) {
+        pushY -= (bottle.y - bandBottom) * 0.9;
+      }
+      var half = halfWidthAt(bottle.y);
+      var bank = 20 * sea.sizeFactor;
+      if (bottle.x < half + bank) {
+        pushX += (half + bank - bottle.x) * 1.2;
+      } else if (bottle.x > sea.width - half - bank) {
+        pushX -= (bottle.x - (sea.width - half - bank)) * 1.2;
+      }
+
+      bottle.vx += (flow.u - bottle.vx) * follow + pushX * delta;
+      bottle.vy += (flow.v - bottle.vy) * follow + pushY * delta;
+      bottle.x += bottle.vx * delta;
+      bottle.y += bottle.vy * delta;
+      keepOnScreen(bottle);
+
+      var lean = Math.max(-8, Math.min(8, bottle.vx * 0.25));
+      var rock = 5 * Math.sin(seaTime * 0.9 + bottle.phase);
+      bottle.angle += (lean + rock - bottle.angle) * Math.min(1, delta * 2);
+    });
+
+    floats.forEach(placeBottle);
   }
 
-  function startPhysics() {
-    if (!rafRunning) {
-      rafRunning = true;
-      window.requestAnimationFrame(physicsFrame);
+  // Hard limit, in case the current or a crowd of bottles pushes past the banks.
+  function keepOnScreen(bottle) {
+    bottle.y = Math.max(sea.top - 10, Math.min(sea.bottom, bottle.y));
+    var half = halfWidthAt(bottle.y);
+    var low = half;
+    var high = Math.max(half, sea.width - half);
+    if (bottle.x < low) {
+      bottle.x = low;
+      bottle.vx = Math.abs(bottle.vx) * 0.3;
+    } else if (bottle.x > high) {
+      bottle.x = high;
+      bottle.vx = -Math.abs(bottle.vx) * 0.3;
     }
   }
 
-  function createId() {
-    return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+  function driftFrame(timestamp) {
+    var delta = previousFrame ? Math.min((timestamp - previousFrame) / 1000, 0.05) : 0;
+    previousFrame = timestamp;
+    stepDrift(delta);
+    rafId = window.requestAnimationFrame(driftFrame);
+  }
+
+  function startDrift() {
+    if (reduceMotion || rafId || document.hidden) {
+      return;
+    }
+    previousFrame = 0;
+    rafId = window.requestAnimationFrame(driftFrame);
+  }
+
+  function stopDrift() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  // ---- Letters ----
+
+  function trackCreatedAt(letter) {
+    if (letter.createdAt && letter.createdAt > latestCreatedAt) {
+      latestCreatedAt = letter.createdAt;
+    }
+  }
+
+  function addLetters(newLetters, how) {
+    var buttons = [];
+    newLetters.forEach(function (letter) {
+      trackCreatedAt(letter);
+      if (knownIds[letter.id]) {
+        return;
+      }
+      knownIds[letter.id] = true;
+      letters.push(letter);
+      buttons.push(launchBottle(letter, how));
+    });
+    updateSeaTitle();
+    return buttons;
   }
 
   function setSending(isSending) {
@@ -427,12 +609,11 @@
     sendButton.textContent = isSending ? "Sending..." : "Send letter";
   }
 
-  function launchLetter(letter) {
-    addLetters([letter], true);
+  function castIntoSea(letter) {
+    var button = addLetters([letter], "front")[0];
     letterInput.value = "";
     formFeedback.textContent = "";
-    var bottle = fallingField.querySelector('[data-letter-id="' + CSS.escape(letter.id) + '"]');
-    returnToLanding(bottle);
+    openSea(button);
   }
 
   function submitLetter(event) {
@@ -459,8 +640,8 @@
       x: randomBetween(0, stageWidth - 76),
       size: randomBetween(54, 76),
       rotation: randomBetween(-22, 22),
-      vx: randomBetween(-170, 170),
-      spin: randomBetween(-55, 55),
+      vx: 0,
+      spin: 0,
       createdAt: ""
     };
 
@@ -468,9 +649,9 @@
       letters.push(letter);
       var saved = writeLocalLetters();
       letters.pop();
-      launchLetter(letter);
+      castIntoSea(letter);
       if (!saved) {
-        showLandingMessage("This browser could not save your letter. It will disappear when you close the page.");
+        showSeaMessage("This browser could not save your letter. It will disappear when you close the page.");
       }
       return;
     }
@@ -478,9 +659,7 @@
     setSending(true);
     formFeedback.textContent = "";
     insertRemoteLetter(letter)
-      .then(function (savedLetter) {
-        launchLetter(savedLetter);
-      })
+      .then(castIntoSea)
       .catch(function (error) {
         console.error("Could not send letter:", error);
         formFeedback.textContent = "Your letter could not be sent. Check your connection and try again.";
@@ -495,13 +674,13 @@
       return;
     }
     // Look back a minute so letters committed slightly out of order are not missed;
-    // letters already on screen are skipped by id.
+    // letters already afloat are skipped by id.
     var since = latestCreatedAt
       ? new Date(new Date(latestCreatedAt).getTime() - 60000).toISOString()
       : "";
     fetchRemoteLetters(since)
       .then(function (rows) {
-        addLetters(rows.map(normalizeLetter).filter(Boolean), true);
+        addLetters(rows.map(normalizeLetter).filter(Boolean), "upstream");
       })
       .catch(function (error) {
         console.error("Could not check for new letters:", error);
@@ -509,40 +688,50 @@
   }
 
   function start() {
-    var firstVisit = isFirstVisit();
+    measureSea();
+    updateSeaTitle();
 
     if (!shared) {
-      addLetters([makeFirstLetter()].concat(readLocalLetters()), firstVisit);
+      lettersLoaded = true;
+      addLetters([makeFirstLetter()].concat(readLocalLetters()), "scatter");
       return;
     }
 
     fetchRemoteLetters("")
       .then(function (rows) {
         var loaded = rows.map(normalizeLetter).filter(Boolean);
-        addLetters(loaded.length ? loaded : [makeFirstLetter()], firstVisit);
+        lettersLoaded = true;
+        addLetters(loaded.length ? loaded : [makeFirstLetter()], "scatter");
       })
       .catch(function (error) {
         console.error("Could not load letters:", error);
-        addLetters([makeFirstLetter()], firstVisit);
-        showLandingMessage("The other letters could not be loaded right now. Try refreshing the page.");
+        lettersLoaded = true;
+        addLetters([makeFirstLetter()], "scatter");
+        showSeaMessage("The other letters could not be loaded right now. Try refreshing the page.");
       })
       .then(function () {
         window.setInterval(pollForNewLetters, pollInterval);
-        document.addEventListener("visibilitychange", pollForNewLetters);
       });
   }
 
+  // ---- Wiring ----
+
   fit();
-  window.addEventListener("resize", fit);
+  window.addEventListener("resize", function () {
+    fit();
+    measureSea();
+  });
 
   writeBottle.addEventListener("click", openComposer);
-  backButton.addEventListener("click", function () {
-    returnToLanding();
+  seaLink.addEventListener("click", function () {
+    openSea();
   });
-  fallingField.addEventListener("click", function (event) {
-    var bottle = event.target.closest("[data-letter-id]");
-    if (bottle) {
-      openLetter(bottle);
+  backButton.addEventListener("click", goBack);
+  seaBack.addEventListener("click", goBack);
+  driftField.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-letter-id]");
+    if (button) {
+      openLetter(button);
     }
   });
   letterForm.addEventListener("submit", submitLetter);
@@ -550,8 +739,20 @@
     formFeedback.textContent = "";
   });
   window.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && (scene.classList.contains("is-reading") || scene.classList.contains("is-writing"))) {
-      returnToLanding();
+    if (event.key === "Escape" && mode !== "landing") {
+      goBack();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      stopDrift();
+    } else {
+      if (mode === "sea") {
+        startDrift();
+      }
+      if (shared && lettersLoaded) {
+        pollForNewLetters();
+      }
     }
   });
 

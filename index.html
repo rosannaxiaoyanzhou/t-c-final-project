@@ -8,20 +8,19 @@
 </head>
 <body>
   <main class="scene" id="scene">
-    <section class="landing-screen" id="landing-screen" aria-label="Anonymous letters">
+    <section class="landing-screen" id="landing-screen" aria-label="Letter in a Bottle">
       <div class="stage landing-stage">
-        <div class="falling-field" id="falling-field" aria-label="Letters drifting down"></div>
         <button class="hero-bottle" id="write-bottle" type="button" aria-label="Write a letter">
           <img src="assets/bottle.svg" width="85" height="143" alt="">
         </button>
         <p class="caption">HI STRANGER,<br>HOW YOU DOING</p>
-        <p class="landing-feedback" id="landing-feedback" role="status" aria-live="polite"></p>
+        <button class="sea-link" id="sea-link" type="button">or just watch the sea</button>
       </div>
     </section>
 
     <section class="letter-screen" id="letter-screen" aria-label="Write an anonymous letter" aria-hidden="true">
       <div class="stage letter-stage">
-        <button class="back-button" id="back-button" type="button" aria-label="Back to the bottles">
+        <button class="back-button" id="back-button" type="button" aria-label="Back">
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path d="M19.5 6.5 10 16l9.5 9.5M10.5 16h16" />
           </svg>
@@ -37,6 +36,19 @@
           </form>
         </div>
       </div>
+    </section>
+
+    <section class="sea-screen" id="sea-screen" aria-label="Open sea" aria-hidden="true">
+      <button class="back-button sea-back" id="sea-back" type="button" aria-label="Back to the first page">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M19.5 6.5 10 16l9.5 9.5M10.5 16h16" />
+        </svg>
+      </button>
+      <h1 class="sea-title" id="sea-title">The sea is quiet today</h1>
+      <p class="sea-subtitle">Click a bottle to read its message</p>
+      <div class="ocean" aria-hidden="true"></div>
+      <div class="drift-field" id="drift-field"></div>
+      <p class="sea-feedback" id="sea-feedback" role="status" aria-live="polite"></p>
     </section>
   </main>
   <script src="config.js"></script>

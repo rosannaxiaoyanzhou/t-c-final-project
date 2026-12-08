@@ -72,14 +72,8 @@ button {
   overflow: hidden;
 }
 
-.falling-field {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-}
-
-.falling-bottle,
-.hero-bottle {
+.hero-bottle,
+.drift-bottle {
   position: absolute;
   display: block;
   margin: 0;
@@ -91,14 +85,6 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
-.falling-bottle {
-  z-index: 1;
-  top: 0;
-  left: 0;
-  transform-origin: center;
-}
-
-.falling-bottle img,
 .hero-bottle img {
   display: block;
   width: 100%;
@@ -125,26 +111,29 @@ button {
   text-align: center;
 }
 
-.landing-feedback {
+.sea-link {
   position: absolute;
-  z-index: 5;
-  right: 24px;
-  bottom: 18px;
-  left: 24px;
-  margin: 0;
-  font-size: 16px;
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms ease;
+  z-index: 4;
+  top: calc(444px + var(--caption-size, 29px) * 2.6);
+  left: 50%;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #595959;
+  font-size: var(--sea-link-size, 16px);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transform: translateX(-50%);
 }
 
-.landing-feedback.is-visible {
-  opacity: 1;
+.sea-link:hover {
+  color: #000;
 }
 
 .hero-bottle:focus-visible,
-.falling-bottle:focus-visible,
+.drift-bottle:focus-visible,
+.sea-link:focus-visible,
 .back-button:focus-visible,
 .send-button:focus-visible {
   outline: 1px dashed rgba(0, 0, 0, 0.65);
@@ -165,6 +154,136 @@ button {
 .scene.is-writing .letter-screen,
 .scene.is-reading .letter-screen {
   display: grid;
+}
+
+.scene.is-sea .landing-screen {
+  display: none;
+}
+
+/* ---- Open sea ---- */
+
+.sea-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  overflow: hidden;
+  background: #fff;
+}
+
+.scene.is-sea .sea-screen,
+.scene.is-reading.from-sea .sea-screen {
+  display: block;
+}
+
+.sea-back {
+  z-index: 2000;
+  top: 16px;
+  left: 16px;
+  --back-size: 48px;
+  --back-icon-size: 32px;
+  --back-stroke-size: 1.5;
+}
+
+.sea-title,
+.sea-subtitle {
+  position: absolute;
+  z-index: 1;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  font-weight: 400;
+  text-align: center;
+}
+
+.sea-title {
+  top: 14.4%;
+  font-size: clamp(18px, 2.6vw, 22px);
+  line-height: 1.25;
+}
+
+.sea-subtitle {
+  top: calc(14.4% + clamp(18px, 2.6vw, 22px) * 1.25 + 14px);
+  color: #595959;
+  font-size: 15px;
+}
+
+/* The ocean's surface line (from the Figma design), drifting slowly sideways. */
+.ocean {
+  position: absolute;
+  top: var(--ocean-top, 38.5%);
+  left: 0;
+  width: 100%;
+  height: 512px;
+  background: url("assets/ocean.svg") repeat-x 0 0 / 1280px 512px;
+  pointer-events: none;
+  animation: ocean-drift 24s linear infinite;
+}
+
+@keyframes ocean-drift {
+  to {
+    background-position: -1280px 0;
+  }
+}
+
+.drift-field {
+  position: absolute;
+  inset: 0;
+}
+
+.drift-bottle {
+  top: 0;
+  left: 0;
+  width: 136.5px;
+  transform-origin: 0 0;
+  will-change: transform;
+  animation: bottle-arrive 900ms ease-out both;
+}
+
+.drift-bottle img {
+  display: block;
+  width: 136.5px;
+  height: 183.75px;
+  pointer-events: none;
+  transition: transform 200ms ease;
+}
+
+.drift-bottle:hover img {
+  transform: translateY(-6px);
+}
+
+.drift-bottle.is-new img {
+  animation: bottle-new 2.4s ease-in-out 3;
+}
+
+@keyframes bottle-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bottle-new {
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+.sea-feedback {
+  position: absolute;
+  z-index: 2000;
+  right: 16px;
+  bottom: 18px;
+  left: 16px;
+  margin: 0;
+  font-size: 16px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.sea-feedback.is-visible {
+  opacity: 1;
 }
 
 .back-button {
@@ -291,5 +410,6 @@ button {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    animation: none !important;
   }
 }
