@@ -22,15 +22,18 @@
       <div class="stage letter-stage">
         <button class="back-button" id="back-button" type="button" aria-label="Back">
           <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M19.5 6.5 10 16l9.5 9.5M10.5 16h16" />
+            <path d="M27.2 15.4C23.6 16.3 19.8 15.2 15.9 16.1C13.6 16.6 11.2 15.8 8.4 16.4" />
+            <path d="M19.1 6.2C16.9 9.4 13.8 11.9 11.2 14.6C10.4 15.4 9.6 16.3 8.9 17.1" />
+            <path d="M9.6 15C12.1 18.1 15.4 21 17.6 23.5C18.3 24.3 19 25 19.8 25.7" />
           </svg>
         </button>
         <div class="paper">
           <img class="paper__drawing" src="assets/paper.svg" width="329" height="444.15" alt="">
           <div class="paper__text" id="letter-content" aria-live="polite" hidden></div>
           <form class="letter-form" id="letter-form" hidden>
-            <label class="visually-hidden" for="letter-input">Your anonymous letter</label>
-            <textarea class="letter-input" id="letter-input" name="letter" placeholder="Write your letter here..." maxlength="2000" required></textarea>
+            <p class="write-prompt" aria-hidden="true">WRITE YOUR LETTER HERE...</p>
+            <label class="visually-hidden" for="letter-input">Write your letter here</label>
+            <textarea class="letter-input" id="letter-input" name="letter" maxlength="2000" required></textarea>
             <p class="form-feedback" id="form-feedback" role="alert"></p>
             <button class="send-button" type="submit">Send letter</button>
           </form>
@@ -41,11 +44,13 @@
     <section class="sea-screen" id="sea-screen" aria-label="Open sea" aria-hidden="true">
       <button class="back-button sea-back" id="sea-back" type="button" aria-label="Back to the first page">
         <svg viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M19.5 6.5 10 16l9.5 9.5M10.5 16h16" />
+          <path d="M27.2 15.4C23.6 16.3 19.8 15.2 15.9 16.1C13.6 16.6 11.2 15.8 8.4 16.4" />
+            <path d="M19.1 6.2C16.9 9.4 13.8 11.9 11.2 14.6C10.4 15.4 9.6 16.3 8.9 17.1" />
+            <path d="M9.6 15C12.1 18.1 15.4 21 17.6 23.5C18.3 24.3 19 25 19.8 25.7" />
         </svg>
       </button>
       <h1 class="sea-title" id="sea-title">The sea is quiet today</h1>
-      <p class="sea-subtitle">Click a bottle to read its message</p>
+      <button class="sea-subtitle" id="sea-write" type="button">Or make your own message in the bottle</button>
       <div class="ocean" aria-hidden="true"></div>
       <div class="drift-field" id="drift-field"></div>
       <p class="sea-feedback" id="sea-feedback" role="status" aria-live="polite"></p>

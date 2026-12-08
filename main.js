@@ -28,6 +28,7 @@
   var seaLink = document.getElementById("sea-link");
   var backButton = document.getElementById("back-button");
   var seaBack = document.getElementById("sea-back");
+  var seaWrite = document.getElementById("sea-write");
   var seaTitle = document.getElementById("sea-title");
   var seaFeedback = document.getElementById("sea-feedback");
   var driftField = document.getElementById("drift-field");
@@ -226,7 +227,7 @@
     document.documentElement.style.setProperty("--send-font-size", 18 * paperLayoutScale + "px");
     document.documentElement.style.setProperty("--send-padding-block", 8 * paperLayoutScale + "px");
     document.documentElement.style.setProperty("--send-padding-inline", 18 * paperLayoutScale + "px");
-    document.documentElement.style.setProperty("--send-border-size", paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--prompt-top", -62 * paperLayoutScale + "px");
     document.documentElement.style.setProperty("--feedback-top", 423 * paperLayoutScale + "px");
     document.documentElement.style.setProperty("--feedback-width", feedbackWidth + "px");
     document.documentElement.style.setProperty("--feedback-font-size", 16 * paperLayoutScale + "px");
@@ -266,11 +267,12 @@
   }
 
   function openComposer() {
-    returnFocus = writeBottle;
+    var fromSea = mode === "sea";
+    returnFocus = fromSea ? seaWrite : writeBottle;
     letterContent.hidden = true;
     letterForm.hidden = false;
     formFeedback.textContent = "";
-    backButton.setAttribute("aria-label", "Back to the first page");
+    backButton.setAttribute("aria-label", fromSea ? "Back to the sea" : "Back to the first page");
     setScreen("writing");
     focusQuietly(letterInput);
   }
@@ -334,10 +336,12 @@
   }
 
   function goBack() {
-    if (mode === "reading") {
+    if (mode === "reading" || (mode === "writing" && returnFocus === seaWrite)) {
       openSea(returnFocus);
-    } else if (mode === "writing" || mode === "sea") {
-      openLanding(mode === "sea" ? seaLink : writeBottle);
+    } else if (mode === "writing") {
+      openLanding(writeBottle);
+    } else if (mode === "sea") {
+      openLanding(seaLink);
     }
   }
 
@@ -771,6 +775,7 @@
   });
 
   writeBottle.addEventListener("click", openComposer);
+  seaWrite.addEventListener("click", openComposer);
   seaLink.addEventListener("click", function () {
     openSea();
   });

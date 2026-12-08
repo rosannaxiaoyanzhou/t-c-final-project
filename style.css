@@ -26,6 +26,8 @@ body {
   color: #000;
   font-family: "Letters in a Bottle", sans-serif;
   font-variation-settings: "BLUR" 0;
+  /* Everything on the site is in capitals, except the letters people write. */
+  text-transform: uppercase;
 }
 
 button,
@@ -36,7 +38,7 @@ textarea {
 }
 
 button {
-  text-transform: none;
+  text-transform: inherit;
 }
 
 [hidden] {
@@ -178,8 +180,8 @@ button {
 
 .sea-back {
   z-index: 2000;
-  top: 16px;
-  left: 16px;
+  --back-top: 28px;
+  --back-left: 28px;
   --back-size: 48px;
   --back-icon-size: 32px;
   --back-stroke-size: 1.5;
@@ -204,8 +206,25 @@ button {
 
 .sea-subtitle {
   top: calc(14.4% + clamp(18px, 2.6vw, 22px) * 1.25 + 14px);
+  left: 50%;
+  right: auto;
+  max-width: calc(100% - 32px);
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
   color: #595959;
-  font-size: 15px;
+  font-size: clamp(16px, 2.3vw, 20px);
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.sea-subtitle:hover {
+  color: #000;
+}
+
+.sea-subtitle:focus-visible {
+  outline: 1px dashed rgba(0, 0, 0, 0.65);
+  outline-offset: 4px;
 }
 
 /* The ocean's surface line (from the Figma design), drifting slowly sideways. */
@@ -352,8 +371,22 @@ button {
   resize: none;
 }
 
-.letter-input::placeholder {
-  color: rgba(0, 0, 0, 0.5);
+.paper__text,
+.letter-input {
+  text-transform: none;
+}
+
+.write-prompt {
+  position: absolute;
+  top: var(--prompt-top, -62px);
+  left: 50%;
+  width: var(--feedback-width, 1280px);
+  margin: 0;
+  font-size: var(--paper-font-size, 29px);
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
 .letter-form {
@@ -369,9 +402,9 @@ button {
   top: var(--send-top, 369px);
   left: 50%;
   padding: var(--send-padding-block, 8px) var(--send-padding-inline, 18px);
-  border: var(--send-border-size, 1px) solid #000;
+  border: 0;
   border-radius: 0;
-  background: #fff;
+  background: #fff url("assets/button-frame.svg") center / 100% 100% no-repeat;
   font-size: var(--send-font-size, 18px);
   white-space: nowrap;
   cursor: pointer;
