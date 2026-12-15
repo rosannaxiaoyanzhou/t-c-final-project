@@ -52,3 +52,33 @@ $$;
 
 revoke all on function public.read_letter(uuid) from public;
 grant execute on function public.read_letter(uuid) to anon, authenticated;
+
+-- ---- Washed-away words (added later; safe to run this whole file again) ----
+-- While a reader hovers over a letter, the words under the pointer slowly wash
+-- into the blurrier masters of the font, and stay that way. blur holds one value
+-- per character, from 0 (Regular) to 400 (Dissolved). Visitors still cannot edit
+-- letters: blur_letter can only make characters more washed out, never less.
+alter table public.letters add column if not exists blur smallint[] not null default '{}';
+
+create or replace function public.blur_letter(letter_id uuid, levels smallint[])
+returns smallint[]
+language sql
+security definer
+set search_path = public
+as $$
+  update public.letters l
+  set blur = (
+    select coalesce(array_agg(
+      least(400, greatest(0, coalesce(l.blur[i], 0), coalesce(levels[i], 0)))::smallint
+      order by i), '{}')
+    from generate_series(1, least(
+      char_length(l.text),
+      greatest(coalesce(array_length(l.blur, 1), 0), coalesce(array_length(levels, 1), 0))
+    )) as i
+  )
+  where l.id = letter_id
+  returning l.blur;
+$$;
+
+revoke all on function public.blur_letter(uuid, smallint[]) from public;
+grant execute on function public.blur_letter(uuid, smallint[]) to anon, authenticated;

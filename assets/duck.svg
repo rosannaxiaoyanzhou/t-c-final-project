@@ -1,0 +1,20 @@
+<svg width="136.5" height="183.75" viewBox="0 0 136.5 183.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+  .foot { transform-box: fill-box; transform-origin: 50% 0%; animation: paddle 0.9s ease-in-out infinite alternate; }
+  .foot--back { animation-delay: -0.45s; }
+  @keyframes paddle { from { transform: rotate(-38deg); } to { transform: rotate(34deg); } }
+</style>
+<g transform="translate(8 68.4)" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Feet, under the water -->
+  <path class="foot foot--back" d="M52 74 L50 84 M50 84 C46 86 45 89 47 90 C50 89 53 89 56 90 C57 88 54 86 50 84" fill="white"/>
+  <path class="foot" d="M66 74 L64 84 M64 84 C60 86 59 89 61 90 C64 89 67 89 70 90 C71 88 68 86 64 84" fill="white"/>
+  <!-- Body -->
+  <path d="M14 46 C20 54 30 52 40 50 C52 48 62 50 70 46 C66 40 68 30 72 24 C74 14 84 10 92 14 C96 16 98 20 98 24 C104 24 110 25 112 28 C108 32 102 33 97 32 C94 36 90 40 90.5 44 C98 50 102 58 96 66 C90 74 76 76 60 76 C40 76 24 72 18 62 C16 56 14.5 50 14 46 Z" fill="white"/>
+  <!-- Wing and feathers -->
+  <path d="M40 58 C50 50 66 52 76 60 C66 65 52 65 40 58 Z" fill="white"/>
+  <path d="M48 59 C54 57 60 57 66 60" stroke-width="1.2"/>
+  <path d="M19 52 C22 50 24 49 27 50" stroke-width="1.2"/>
+  <path d="M98 24 C100 26 104 27 108 27" stroke-width="1.1"/>
+  <circle cx="88" cy="21" r="1.9" fill="black" stroke="none"/>
+</g>
+</svg>
