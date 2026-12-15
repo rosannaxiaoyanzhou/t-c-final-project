@@ -6,6 +6,8 @@
   var localStorageKey = "anonymous-drift-bottles-v2";
   var pollInterval = 15000;
   var maxLetterLength = 2000;
+  var maxStamps = 8;
+  var maxPressSeconds = 4;
   var firstLetter = "Hi friend, this is the first letter in the bottle for this project. Hope you like it. Nice to meet you stranger.";
   var stageWidth = 1280;
   var stageHeight = 832;
@@ -44,6 +46,10 @@
   var letterInput = document.getElementById("letter-input");
   var sendButton = letterForm.querySelector(".send-button");
   var formFeedback = document.getElementById("form-feedback");
+  var stampLayer = document.getElementById("paper-stamps");
+  var stampPad = document.getElementById("stamp-pad");
+  var stampTray = document.getElementById("stamp-tray");
+  var stampUndo = document.getElementById("stamp-undo");
   var blurLens = document.getElementById("blur-lens");
   var aboutScreen = document.getElementById("about-screen");
   var aboutButton = document.getElementById("about-button");
@@ -99,6 +105,7 @@
       spin: finiteOr(raw.spin, 0),
       reads: Math.max(0, Math.floor(finiteOr(raw.reads, 0))),
       blur: normalizeBlur(raw.blur),
+      stamps: normalizeStamps(raw.stamps),
       createdAt: typeof raw.created_at === "string" ? raw.created_at : ""
     };
   }
@@ -111,6 +118,31 @@
     return raw.map(function (value) {
       return Math.max(0, Math.min(maxBlur, finiteOr(value, 0)));
     });
+  }
+
+  // Stamps pressed onto a letter: where (as fractions of the paper), which
+  // design, how long it was pressed, and its own ink grain and angle.
+  function normalizeStamps(raw) {
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+    return raw.slice(0, maxStamps).map(function (stamp) {
+      if (!stamp || !window.LetterStamps.kinds[stamp.kind]) {
+        return null;
+      }
+      return {
+        kind: stamp.kind,
+        x: clampNumber(finiteOr(stamp.x, 0.5), 0, 1),
+        y: clampNumber(finiteOr(stamp.y, 0.5), 0, 1),
+        seconds: clampNumber(finiteOr(stamp.seconds, 0.5), 0.05, maxPressSeconds),
+        seed: Math.floor(clampNumber(finiteOr(stamp.seed, 1), 1, 9999)),
+        rotation: clampNumber(finiteOr(stamp.rotation, 0), -30, 30)
+      };
+    }).filter(Boolean);
+  }
+
+  function clampNumber(value, min, max) {
+    return Math.max(min, Math.min(max, value));
   }
 
   function makeFirstLetter() {
@@ -168,17 +200,30 @@
   }
 
   function insertRemoteLetter(letter) {
+    var body = {
+      text: letter.text,
+      x: letter.x,
+      size: letter.size,
+      rotation: letter.rotation,
+      vx: letter.vx,
+      spin: letter.spin
+    };
+    if (letter.stamps && letter.stamps.length) {
+      body.stamps = letter.stamps;
+    }
     return remoteRequest("letters", {
       method: "POST",
       prefer: "return=representation",
-      body: {
-        text: letter.text,
-        x: letter.x,
-        size: letter.size,
-        rotation: letter.rotation,
-        vx: letter.vx,
-        spin: letter.spin
+      body: body
+    }).catch(function (error) {
+      // Until supabase/schema.sql has been run again, the database has no
+      // stamps column: send the letter without its stamps rather than not at all.
+      if (body.stamps && /stamps/.test(error.message)) {
+        console.warn("Supabase has no stamps column yet; sending the letter without stamps.", error);
+        delete body.stamps;
+        return remoteRequest("letters", { method: "POST", prefer: "return=representation", body: body });
       }
+      throw error;
     }).then(function (rows) {
       var saved = normalizeLetter(rows[0]);
       if (!saved) {
@@ -262,10 +307,15 @@
     var heroTop = 444 - (heroGap + heroPhysicalSize * 143 / 85) / scale;
     // The paper (444 x 329) grows up to 1.5x. When writing, the prompt above it
     // and the button and message below it must fit too: 505 units in all.
-    var paperSpan = mode === "reading" ? 329 : 505;
+    // When writing, the stamp tray sits to the right of the paper (the same
+    // room is kept on the left so the paper stays centred), or below it on
+    // narrow screens.
+    var trayBelow = window.innerWidth < 700;
+    var trayRoom = mode === "writing" && !trayBelow ? 2 * (64 + 28 + 30) : 0;
+    var paperSpan = mode === "reading" ? 329 : (trayBelow ? 600 : 505);
     var paperScale = Math.min(
       1.5,
-      Math.max(0.2, (window.innerWidth - 32) / 444),
+      Math.max(0.2, (window.innerWidth - 32) / (444 + trayRoom)),
       Math.max(0.2, (window.innerHeight - 40) / paperSpan)
     );
     var paperLayoutScale = paperScale / scale;
@@ -290,7 +340,13 @@
     document.documentElement.style.setProperty("--paper-height", paperHeight + "px");
     document.documentElement.style.setProperty("--paper-left", 640 - paperWidth / 2 + "px");
     document.documentElement.style.setProperty("--paper-top",
-      (mode === "reading" ? 416 - paperHeight / 2 : 416 - 190.5 * paperLayoutScale) + "px");
+      (mode === "reading" ? 416 - paperHeight / 2 : 416 - (trayBelow ? 238 : 190.5) * paperLayoutScale) + "px");
+    scene.classList.toggle("is-tray-below", trayBelow);
+    document.documentElement.style.setProperty("--stamp-size", 124 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--tray-item", 64 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--tray-gap", 28 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--tray-spacing", 14 * paperLayoutScale + "px");
+    document.documentElement.style.setProperty("--tray-below-top", 462 * paperLayoutScale + "px");
     document.documentElement.style.setProperty("--paper-art-width", 329 * paperLayoutScale + "px");
     document.documentElement.style.setProperty("--paper-art-height", 444.15 * paperLayoutScale + "px");
     document.documentElement.style.setProperty("--paper-text-left", 53 * paperLayoutScale + "px");
@@ -392,10 +448,159 @@
     letterForm.hidden = false;
     formFeedback.textContent = "";
     setPaperWear(0);
+    draftStamps = [];
+    renderStamps(draftStamps);
+    chooseStamp("");
     backButton.setAttribute("aria-label", fromSea ? "Back to the sea" : "Back to the first page");
     setScreen("writing", function () {
       focusQuietly(letterInput);
     });
+  }
+
+  // ---- Stamps: pick one from the tray, then press and hold on the paper ----
+  // The longer the press, the thicker and blurrier the ink (see stamps.js).
+
+  var draftStamps = [];
+  var chosenStamp = "";
+  var pressing = null;
+  var stampGhost = null;
+
+  function buildStampTray() {
+    window.LetterStamps.order.forEach(function (kind) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "stamp-choice";
+      button.dataset.kind = kind;
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", window.LetterStamps.kinds[kind].label + " stamp");
+      button.appendChild(window.LetterStamps.make({ kind: kind, seconds: 0.5, seed: 7 }));
+      button.addEventListener("click", function () {
+        chooseStamp(chosenStamp === kind ? "" : kind);
+      });
+      stampTray.insertBefore(button, stampUndo);
+    });
+  }
+
+  function chooseStamp(kind) {
+    chosenStamp = kind;
+    Array.prototype.forEach.call(stampTray.querySelectorAll(".stamp-choice"), function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.kind === kind));
+    });
+    letterForm.classList.toggle("is-stamping", Boolean(kind));
+    if (stampGhost) {
+      stampGhost.remove();
+      stampGhost = null;
+    }
+    if (kind) {
+      stampGhost = window.LetterStamps.make({ kind: kind, seconds: 0.5, seed: 7 });
+      stampGhost.classList.add("stamp-ghost");
+      stampGhost.hidden = true;
+      stampPad.appendChild(stampGhost);
+    }
+  }
+
+  function renderStamp(stamp) {
+    var element = window.LetterStamps.make(stamp);
+    element.style.left = stamp.x * 100 + "%";
+    element.style.top = stamp.y * 100 + "%";
+    return element;
+  }
+
+  function renderStamps(list) {
+    stampLayer.textContent = "";
+    list.forEach(function (stamp) {
+      stampLayer.appendChild(renderStamp(stamp));
+    });
+    stampUndo.hidden = mode !== "writing" || !draftStamps.length;
+  }
+
+  // Where a pointer is on the paper, as fractions, kept far enough in that the
+  // stamp's ring (and its postmark lines, lower right) stay on the paper.
+  function paperPoint(event) {
+    var box = stampLayer.getBoundingClientRect();
+    var ringX = 0.15 * box.height / box.width;
+    return {
+      x: clampNumber((event.clientX - box.left) / box.width, ringX, 1 - 1.35 * ringX),
+      y: clampNumber((event.clientY - box.top) / box.height, 0.15, 0.8)
+    };
+  }
+
+  function moveGhost(event) {
+    if (!stampGhost || pressing) {
+      return;
+    }
+    var point = paperPoint(event);
+    stampGhost.style.left = point.x * 100 + "%";
+    stampGhost.style.top = point.y * 100 + "%";
+    stampGhost.hidden = false;
+  }
+
+  function startPress(event) {
+    if (!chosenStamp || pressing || event.button > 0) {
+      return;
+    }
+    event.preventDefault();
+    if (draftStamps.length >= maxStamps) {
+      formFeedback.textContent = "That's plenty of stamps for one letter.";
+      return;
+    }
+    var point = paperPoint(event);
+    var stamp = {
+      kind: chosenStamp,
+      x: point.x,
+      y: point.y,
+      seconds: 0.05,
+      seed: Math.floor(randomBetween(1, 9999)),
+      rotation: randomBetween(-14, 14)
+    };
+    var element = renderStamp(stamp);
+    stampLayer.appendChild(element);
+    stampPad.setPointerCapture(event.pointerId);
+    if (stampGhost) {
+      stampGhost.hidden = true;
+    }
+    pressing = { stamp: stamp, element: element, start: performance.now(), pointerId: event.pointerId };
+    window.requestAnimationFrame(inkPress);
+  }
+
+  // While held, the ink keeps spreading.
+  function inkPress() {
+    if (!pressing) {
+      return;
+    }
+    pressing.stamp.seconds = Math.min(maxPressSeconds, (performance.now() - pressing.start) / 1000);
+    window.LetterStamps.setInk(pressing.element, pressing.stamp.seconds);
+    window.requestAnimationFrame(inkPress);
+  }
+
+  function endPress(event, keep) {
+    if (!pressing || event.pointerId !== pressing.pointerId) {
+      return;
+    }
+    var press = pressing;
+    pressing = null;
+    press.stamp.seconds = Math.round(
+      Math.max(0.05, Math.min(maxPressSeconds, (performance.now() - press.start) / 1000)) * 100) / 100;
+    if (!keep) {
+      press.element.remove();
+      return;
+    }
+    window.LetterStamps.setInk(press.element, press.stamp.seconds);
+    press.stamp.x = Math.round(press.stamp.x * 10000) / 10000;
+    press.stamp.y = Math.round(press.stamp.y * 10000) / 10000;
+    press.stamp.rotation = Math.round(press.stamp.rotation * 10) / 10;
+    draftStamps.push(press.stamp);
+    stampUndo.hidden = false;
+    moveGhost(event);
+  }
+
+  function undoStamp() {
+    if (!draftStamps.length) {
+      return;
+    }
+    draftStamps.pop();
+    renderStamps(draftStamps);
+    formFeedback.textContent = "";
   }
 
   function openLetter(button) {
@@ -412,6 +617,7 @@
     recordRead(letter);
     reading.letter = letter;
     renderLetterText(letter);
+    renderStamps(letter.stamps || []);
     setPaperWear(letter.reads);
     letterContent.hidden = false;
     letterForm.hidden = true;
@@ -1380,8 +1586,10 @@
       vx: 0,
       spin: 0,
       reads: 0,
+      stamps: draftStamps.slice(),
       createdAt: ""
     };
+    chooseStamp("");
 
     if (!shared) {
       letters.push(letter);
@@ -1501,10 +1709,30 @@
     }
   });
   letterForm.addEventListener("submit", submitLetter);
+  buildStampTray();
+  stampPad.addEventListener("pointerdown", startPress);
+  stampPad.addEventListener("pointermove", moveGhost);
+  stampPad.addEventListener("pointerleave", function () {
+    if (stampGhost && !pressing) {
+      stampGhost.hidden = true;
+    }
+  });
+  stampPad.addEventListener("pointerup", function (event) {
+    endPress(event, true);
+  });
+  stampPad.addEventListener("pointercancel", function (event) {
+    endPress(event, false);
+  });
+  stampUndo.addEventListener("click", undoStamp);
   letterInput.addEventListener("input", function () {
     formFeedback.textContent = "";
   });
   window.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && mode === "writing" && chosenStamp) {
+      // Escape puts the stamp down first, back to writing.
+      chooseStamp("");
+      return;
+    }
     if (event.key === "Escape" && mode !== "landing" && event.target !== specimenText && !isFading()) {
       goBack();
     }

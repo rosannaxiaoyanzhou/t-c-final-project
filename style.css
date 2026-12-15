@@ -733,6 +733,138 @@ button {
   transform: translateX(-50%);
 }
 
+/* ---- Stamps ---- */
+
+/* A stamp's drawing is 240 units square, with the ring's centre 104 units in
+   (43.33%) so the postmark lines can run off to the lower right. */
+.stamp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.stamp__words {
+  font-size: 30px;
+  letter-spacing: 3px;
+}
+
+.paper__stamps {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.paper__stamps .stamp,
+.stamp-ghost {
+  position: absolute;
+  width: var(--stamp-size, 124px);
+  height: var(--stamp-size, 124px);
+  transform: translate(-43.33%, -43.33%) rotate(var(--stamp-rotation, 0deg));
+  transform-origin: 43.33% 43.33%;
+  pointer-events: none;
+}
+
+.stamp-pad {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: none;
+  cursor: none;
+  touch-action: none;
+}
+
+.letter-form.is-stamping .stamp-pad {
+  display: block;
+}
+
+.stamp-ghost {
+  opacity: 0.22 !important;
+}
+
+.stamp-tray {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + var(--tray-gap, 28px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tray-spacing, 14px);
+  transform: translateY(-50%);
+}
+
+.scene.is-tray-below .stamp-tray {
+  top: var(--tray-below-top, 450px);
+  left: 50%;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  transform: translateX(-50%);
+}
+
+.stamp-choice {
+  position: relative;
+  flex: none;
+  width: var(--tray-item, 64px);
+  height: var(--tray-item, 64px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform 200ms ease;
+}
+
+/* The ring fills the button; the postmark lines hang over its edge. */
+.stamp-choice .stamp {
+  position: absolute;
+  top: -4.17%;
+  left: -4.17%;
+  width: 125%;
+  height: 125%;
+  pointer-events: none;
+}
+
+.stamp-choice:hover,
+.stamp-choice:focus-visible {
+  transform: scale(1.06);
+}
+
+.stamp-choice:focus-visible {
+  outline: none;
+}
+
+/* The picked stamp gets a dashed circle, like the reading lens. */
+.stamp-choice::after {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  border: 1px dashed rgba(0, 0, 0, 0.45);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.stamp-choice[aria-pressed="true"]::after,
+.stamp-choice:focus-visible::after {
+  opacity: 1;
+}
+
+.stamp-undo {
+  position: relative;
+  padding: 2px 8px 8px;
+  border: 0;
+  background: none;
+  font-size: var(--feedback-font-size, 16px);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stamp-undo[hidden] {
+  display: none;
+}
+
 .letter-form {
   position: absolute;
   top: 0;

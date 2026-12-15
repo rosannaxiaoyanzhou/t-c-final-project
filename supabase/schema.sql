@@ -82,3 +82,18 @@ $$;
 
 revoke all on function public.blur_letter(uuid, smallint[]) from public;
 grant execute on function public.blur_letter(uuid, smallint[]) to anon, authenticated;
+
+-- ---- Stamps (added later; safe to run this whole file again) ----
+-- A writer can press up to 8 rubber stamps onto a letter. Each is
+-- { kind, x, y, seconds, seed, rotation }: which design, where on the paper,
+-- and how long it was pressed (longer presses leave thicker, blurrier ink).
+alter table public.letters add column if not exists stamps jsonb not null default '[]'::jsonb;
+
+alter table public.letters drop constraint if exists letters_stamps_check;
+alter table public.letters add constraint letters_stamps_check check (
+  jsonb_typeof(stamps) = 'array'
+  and jsonb_array_length(stamps) <= 8
+  and pg_column_size(stamps) <= 4000
+);
+
+grant insert (text, x, size, rotation, vx, spin, stamps) on public.letters to anon, authenticated;

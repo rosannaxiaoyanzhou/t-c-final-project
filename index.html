@@ -30,12 +30,18 @@
         <div class="paper">
           <img class="paper__sheet" src="assets/paper-sheet.svg" width="329" height="444.15" alt="">
           <img class="paper__drawing" src="assets/paper.svg" width="329" height="444.15" alt="">
+          <div class="paper__stamps" id="paper-stamps" aria-hidden="true"></div>
           <div class="paper__text" id="letter-content" aria-live="polite" hidden></div>
           <div class="blur-lens" id="blur-lens" aria-hidden="true"></div>
           <form class="letter-form" id="letter-form" hidden>
             <p class="write-prompt" aria-hidden="true">WRITE YOUR LETTER HERE...</p>
             <label class="visually-hidden" for="letter-input">Write your letter here</label>
             <textarea class="letter-input" id="letter-input" name="letter" maxlength="2000" required></textarea>
+            <!-- While a stamp is picked, pressing the paper stamps it. -->
+            <div class="stamp-pad" id="stamp-pad" aria-hidden="true"></div>
+            <div class="stamp-tray" id="stamp-tray" role="group" aria-label="Stamps: pick one, then press and hold on the paper">
+              <button class="stamp-undo hand-underline" id="stamp-undo" type="button" hidden>Undo stamp</button>
+            </div>
             <p class="form-feedback" id="form-feedback" role="alert"></p>
             <button class="send-button" type="submit">Send letter</button>
           </form>
@@ -131,6 +137,7 @@
     </filter>
   </svg>
   <script src="config.js"></script>
+  <script src="stamps.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
