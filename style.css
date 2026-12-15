@@ -92,6 +92,25 @@ button {
   width: 100%;
   height: auto;
   pointer-events: none;
+  /* Bobs and rocks gently where it is, as if on water. */
+  transform-origin: 50% 70%;
+  animation: hero-float 4.8s ease-in-out infinite;
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  25% {
+    transform: translateY(-5%) rotate(1deg);
+  }
+  50% {
+    transform: translateY(-2%) rotate(4deg);
+  }
+  75% {
+    transform: translateY(-6%) rotate(-1deg);
+  }
 }
 
 .hero-bottle {
@@ -133,13 +152,9 @@ button {
   color: #000;
 }
 
-.about-link {
-  top: calc(444px + var(--caption-size, 29px) * 2.6 + var(--sea-link-size, 16px) * 2.2);
-}
-
 .corner-link {
-  position: absolute;
-  z-index: 2000;
+  position: fixed;
+  z-index: 3000;
   top: 36px;
   right: 32px;
   padding: 4px 8px;
@@ -154,6 +169,13 @@ button {
 
 .corner-link:hover {
   color: #000;
+}
+
+/* On the About page itself it just marks where you are. */
+.corner-link[aria-current="page"] {
+  color: #000;
+  text-decoration: none;
+  cursor: default;
 }
 
 .hero-bottle:focus-visible,
@@ -365,6 +387,10 @@ button {
 
 .water__ring + .water__ring {
   animation-delay: 1.9s;
+}
+
+.drift-bottle.is-dropped {
+  animation: none;
 }
 
 .is-falling .water {

@@ -47,8 +47,7 @@
   var formFeedback = document.getElementById("form-feedback");
   var blurLens = document.getElementById("blur-lens");
   var aboutScreen = document.getElementById("about-screen");
-  var aboutLink = document.getElementById("about-link");
-  var seaAbout = document.getElementById("sea-about");
+  var aboutButton = document.getElementById("about-button");
   var aboutBack = document.getElementById("about-back");
   var blurSlider = document.getElementById("blur-slider");
   var blurReadout = document.getElementById("blur-readout");
@@ -254,8 +253,13 @@
   function fit() {
     var scale = Math.min(1, window.innerWidth / stageWidth, window.innerHeight / stageHeight);
     var compact = window.innerWidth < 600;
-    var heroPhysicalSize = compact ? 50 : 85;
-    var heroTop = compact ? 50 / scale : 270;
+    // The bottle always sits just above the caption, never over it. The caption
+    // starts 444 stage units down (28 below the stage's centre); the bottle's
+    // bottom stays 18px above that, and it shrinks if the screen is too short.
+    var captionTopPx = window.innerHeight / 2 + (444 - 416) * scale;
+    var heroGap = 18;
+    var heroPhysicalSize = Math.max(30, Math.min(compact ? 60 : 85, (captionTopPx - heroGap - 24) * 85 / 143));
+    var heroTop = 444 - (heroGap + heroPhysicalSize * 143 / 85) / scale;
     // The paper (444 x 329) grows up to 1.5x. When writing, the prompt above it
     // and the button and message below it must fit too: 505 units in all.
     var paperSpan = mode === "reading" ? 329 : 505;
@@ -324,6 +328,11 @@
     scene.classList.toggle("is-reading", next === "reading");
     scene.classList.toggle("is-sea", next === "sea");
     scene.classList.toggle("is-about", next === "about");
+    if (next === "about") {
+      aboutButton.setAttribute("aria-current", "page");
+    } else {
+      aboutButton.removeAttribute("aria-current");
+    }
     aboutScreen.setAttribute("aria-hidden", String(next !== "about"));
     landingScreen.setAttribute("aria-hidden", String(next !== "landing"));
     letterScreen.setAttribute("aria-hidden", String(next !== "writing" && next !== "reading"));
@@ -629,6 +638,9 @@
   var aboutReturn = "landing";
 
   function openAbout() {
+    if (mode === "about") {
+      return;
+    }
     aboutReturn = mode;
     setScreen("about");
     aboutScreen.scrollTop = 0;
@@ -659,10 +671,15 @@
 
   function goBack() {
     if (mode === "about") {
-      if (aboutReturn === "sea") {
-        openSea(seaAbout);
+      // Back to the page About was opened from. A letter being read closes,
+      // so that returns to the sea; one being written is kept as it was.
+      if (aboutReturn === "sea" || aboutReturn === "reading") {
+        openSea(aboutButton);
+      } else if (aboutReturn === "writing") {
+        setScreen("writing");
+        focusQuietly(letterInput);
       } else {
-        openLanding(aboutLink);
+        openLanding(aboutButton);
       }
     } else if (mode === "reading" || (mode === "writing" && returnFocus === seaWrite)) {
       openSea(returnFocus);
@@ -920,10 +937,19 @@
 
     // A bottle just sent falls in from the sky, splashes, sinks and surfaces.
     if (how === "front" && !reduceMotion) {
-      bottle.drop = { t: 0, start: 0, spin: Math.random() < 0.5 ? -1 : 1, landed: false };
-      bottle.drop.start = -(bottle.y + 260) / scaleAt(bottle.y);
-      bottle.dropOffset = bottle.drop.start;
-      button.classList.add("is-falling");
+      // y is how far above the water (in screen px) the bottle is; it starts
+      // fully above the top of the screen. v is its downward speed.
+      bottle.drop = {
+        t: 0,
+        y: -(bottle.y + 200 * scaleAt(bottle.y)),
+        v: 0,
+        spin: Math.random() < 0.5 ? -1 : 1,
+        landed: false
+      };
+      bottle.dropOffset = bottle.drop.y / scaleAt(bottle.y);
+      // "is-dropped" stays on: it keeps the fade-in off, so the bottle is solid
+      // the whole way down. "is-falling" hides the water until it lands.
+      button.classList.add("is-dropped", "is-falling");
     }
 
     var flow = currentAt(bottle.x, bottle.y, seaTime);
@@ -934,25 +960,44 @@
     return button;
   }
 
+  // A new bottle falls like a real one: gravity speeds it up and air drag
+  // caps its speed. The water takes most of that speed on impact, then the
+  // bottle sinks, buoyancy pushes it back up, and it bobs to rest.
   // Returns true while the bottle is still in the air.
   function stepDrop(bottle, delta) {
     var drop = bottle.drop;
-    var fall = 0.85;
+    var scale = scaleAt(bottle.y);
+    // Measured against the design's 832px-tall screen, so the fall feels the
+    // same on any screen.
+    var unit = sea.height / stageHeight;
     drop.t += delta;
-    if (drop.t < fall) {
-      var k = drop.t / fall;
-      bottle.dropOffset = drop.start * (1 - k * k);
-      bottle.angle = drop.spin * 75 * (1 - k);
-      return true;
-    }
+
     if (!drop.landed) {
+      var gravity = 900 * unit;
+      var terminalSpeed = 520 * unit;
+      drop.v += (gravity - gravity / terminalSpeed * drop.v) * delta;
+      drop.y += drop.v * delta;
+      if (drop.y < 0) {
+        bottle.dropOffset = drop.y / scale;
+        // It sways as it falls, slowly turning end over end a little.
+        bottle.angle = drop.spin * (34 * Math.cos(drop.t * 1.7) + 12 * drop.t);
+        return true;
+      }
       drop.landed = true;
+      drop.t = 0;
+      drop.y = 0;
+      drop.v *= 0.32;
       bottle.element.classList.remove("is-falling");
-      makeSplash(bottle.x, bottle.y, scaleAt(bottle.y) * 1.5);
+      makeSplash(bottle.x, bottle.y, scale * 1.6);
     }
-    var t = drop.t - fall;
-    bottle.dropOffset = 46 * Math.exp(-2.2 * t) * Math.sin(4.2 * t);
-    if (t > 3) {
+
+    // Under the water: a damped spring, sinking then bobbing back up.
+    var stiffness = 4.2;
+    var damping = 0.3;
+    drop.v += (-stiffness * stiffness * drop.y - 2 * damping * stiffness * drop.v) * delta;
+    drop.y += drop.v * delta;
+    bottle.dropOffset = drop.y / scale;
+    if (drop.t > 5) {
       bottle.drop = null;
       bottle.dropOffset = 0;
     }
@@ -1381,8 +1426,7 @@
     openSea();
   });
   backButton.addEventListener("click", goBack);
-  aboutLink.addEventListener("click", openAbout);
-  seaAbout.addEventListener("click", openAbout);
+  aboutButton.addEventListener("click", openAbout);
   aboutBack.addEventListener("click", goBack);
   blurSlider.addEventListener("input", function () {
     showSpecimenBlur(Number(blurSlider.value));
