@@ -57,7 +57,6 @@
   var blurSlider = document.getElementById("blur-slider");
   var blurReadout = document.getElementById("blur-readout");
   var specimenText = document.getElementById("specimen-text");
-  var specimenAlphabet = document.getElementById("specimen-alphabet");
   var sliderTicks = document.getElementById("slider-ticks");
   var wearDisplace = document.getElementById("wear-displace");
   var wearLight = document.getElementById("wear-light");
@@ -656,8 +655,13 @@
 
   function setSpanBlur(span, value) {
     span.style.fontVariationSettings = '"BLUR" ' + Math.round(value);
+    span.style.textShadow = edgeHalo(value);
+  }
+
+  // The soft halo around a character's outline at a given blur level.
+  function edgeHalo(value) {
     var edge = maxEdgeBlur * value / maxBlur;
-    span.style.textShadow = edge > 0.001
+    return edge > 0.001
       ? "0 0 " + edge.toFixed(4) + "em rgba(0, 0, 0, 0.6), 0 0 " + (edge * 2).toFixed(4) + "em rgba(0, 0, 0, 0.3)"
       : "";
   }
@@ -923,7 +927,8 @@
     var name = masterAt(value);
     blurSlider.value = String(Math.round(value));
     specimenText.style.fontVariationSettings = settings;
-    specimenAlphabet.style.fontVariationSettings = settings;
+    // The demo text also gets the letters' soft edges.
+    specimenText.style.textShadow = edgeHalo(value);
     blurReadout.textContent = name + " · " + Math.round(value);
     blurSlider.setAttribute("aria-valuetext", name + ", " + Math.round(value));
     Array.prototype.forEach.call(sliderTicks.children, function (tick) {

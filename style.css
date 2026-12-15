@@ -965,7 +965,8 @@ button {
 
 .specimen__text {
   min-height: 1.2em;
-  margin: 24px 0 16px;
+  /* The space below matches the gap the alphabet block used to leave. */
+  margin: 24px 0 56px;
   font-size: clamp(44px, 9vw, 104px);
   line-height: 1.1;
   text-transform: none;
@@ -996,14 +997,6 @@ button {
   50% {
     opacity: 0;
   }
-}
-
-.specimen__alphabet {
-  margin: 0 0 40px;
-  font-size: clamp(20px, 3.2vw, 32px);
-  line-height: 1.3;
-  text-transform: none;
-  overflow-wrap: anywhere;
 }
 
 .slider {
@@ -1115,6 +1108,19 @@ button {
   font-size: var(--motto-size);
   font-weight: 400;
   line-height: 1.2;
+}
+
+.about__credit {
+  margin-top: 48px !important;
+}
+
+/* The hand-drawn heart sits after the credit like a signature. */
+.about__heart {
+  display: inline-block;
+  width: auto;
+  height: 1.6em;
+  margin-left: 0.2em;
+  vertical-align: -0.45em;
 }
 
 .about__text p {
