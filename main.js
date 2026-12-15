@@ -647,8 +647,19 @@
     previous: 0
   };
 
+  // As a character washes through the masters, only its edges soften into the
+  // paper: the letter itself stays solid, with a halo around its outline that
+  // fades out. The halo grows from nothing to maxEdgeBlur (5% of the letter
+  // size) at the last master. It is drawn from the saved levels, so it stays
+  // every time the letter is opened again.
+  var maxEdgeBlur = 0.05;
+
   function setSpanBlur(span, value) {
     span.style.fontVariationSettings = '"BLUR" ' + Math.round(value);
+    var edge = maxEdgeBlur * value / maxBlur;
+    span.style.textShadow = edge > 0.001
+      ? "0 0 " + edge.toFixed(4) + "em rgba(0, 0, 0, 0.6), 0 0 " + (edge * 2).toFixed(4) + "em rgba(0, 0, 0, 0.3)"
+      : "";
   }
 
   // Each character gets its own span, so each can wash away on its own.
