@@ -318,7 +318,40 @@
 
   // ---- Screens ----
 
-  function setScreen(next) {
+  // ---- Page changes fade out to white and the next page fades in ----
+
+  var fadeLayer = document.getElementById("page-fade");
+  var fadeDuration = 300;
+  var fadeTimer = 0;
+
+  function isFading() {
+    return fadeLayer.classList.contains("is-covering");
+  }
+
+  // Covers the page in white, switches screens underneath, runs afterShow
+  // (focus, measuring) once the new screen is in place, then uncovers it.
+  function setScreen(next, afterShow) {
+    if (reduceMotion) {
+      showScreen(next);
+      if (afterShow) {
+        afterShow();
+      }
+      return;
+    }
+    window.clearTimeout(fadeTimer);
+    fadeLayer.classList.add("is-covering");
+    fadeTimer = window.setTimeout(function () {
+      showScreen(next);
+      if (afterShow) {
+        afterShow();
+      }
+      window.requestAnimationFrame(function () {
+        fadeLayer.classList.remove("is-covering");
+      });
+    }, fadeDuration);
+  }
+
+  function showScreen(next) {
     if (mode === "reading" && next !== "reading") {
       finishReading();
     }
@@ -360,8 +393,9 @@
     formFeedback.textContent = "";
     setPaperWear(0);
     backButton.setAttribute("aria-label", fromSea ? "Back to the sea" : "Back to the first page");
-    setScreen("writing");
-    focusQuietly(letterInput);
+    setScreen("writing", function () {
+      focusQuietly(letterInput);
+    });
   }
 
   function openLetter(button) {
@@ -382,11 +416,12 @@
     letterContent.hidden = false;
     letterForm.hidden = true;
     backButton.setAttribute("aria-label", "Back to the sea");
-    setScreen("reading");
-    measureLetter();
-    refreshWear(letter);
-    startBlurLoop();
-    focusQuietly(backButton);
+    setScreen("reading", function () {
+      measureLetter();
+      refreshWear(letter);
+      startBlurLoop();
+      focusQuietly(backButton);
+    });
   }
 
   // ---- Reading: hovering washes the words away, for good ----
@@ -637,9 +672,13 @@
       });
   }
 
-  function openSea(focusTarget) {
-    setScreen("sea");
-    focusQuietly(focusTarget || seaBack);
+  function openSea(focusTarget, afterShow) {
+    setScreen("sea", function () {
+      if (afterShow) {
+        afterShow();
+      }
+      focusQuietly(focusTarget || seaBack);
+    });
   }
 
   // ---- About the typeface: a slider through the five masters ----
@@ -648,13 +687,14 @@
   var aboutReturn = "landing";
 
   function openAbout() {
-    if (mode === "about") {
+    if (mode === "about" || isFading()) {
       return;
     }
     aboutReturn = mode;
-    setScreen("about");
-    aboutScreen.scrollTop = 0;
-    focusQuietly(aboutBack);
+    setScreen("about", function () {
+      aboutScreen.scrollTop = 0;
+      focusQuietly(aboutBack);
+    });
   }
 
   function masterAt(value) {
@@ -675,8 +715,9 @@
   }
 
   function openLanding(focusTarget) {
-    setScreen("landing");
-    focusQuietly(focusTarget || writeBottle);
+    setScreen("landing", function () {
+      focusQuietly(focusTarget || writeBottle);
+    });
   }
 
   function goBack() {
@@ -686,8 +727,9 @@
       if (aboutReturn === "sea" || aboutReturn === "reading") {
         openSea(aboutButton);
       } else if (aboutReturn === "writing") {
-        setScreen("writing");
-        focusQuietly(letterInput);
+        setScreen("writing", function () {
+          focusQuietly(letterInput);
+        });
       } else {
         openLanding(aboutButton);
       }
@@ -819,12 +861,18 @@
   }
 
   // Body (bobs and tilts) and water (flat ripple, with rings spreading out).
-  function addFloaterParts(element, artSrc) {
+  function addFloaterParts(element, artSrc, glass) {
     var body = document.createElement("span");
     var art = document.createElement("img");
     var water = document.createElement("span");
     var ripple = document.createElement("img");
     body.className = "floater-body";
+    if (glass) {
+      // Blurs whatever is behind the bottle, inside the glass only.
+      var frost = document.createElement("span");
+      frost.className = "glass-blur";
+      body.appendChild(frost);
+    }
     art.src = artSrc;
     art.width = bottleArtWidth;
     art.height = bottleArtHeight;
@@ -926,7 +974,7 @@
     button.type = "button";
     button.dataset.letterId = letter.id;
     button.setAttribute("aria-label", "Read an anonymous letter");
-    bottle.body = addFloaterParts(button, "assets/bottle-float.svg");
+    bottle.body = addFloaterParts(button, "assets/bottle-float.svg", true);
     driftField.appendChild(button);
 
     // A bottle just sent falls in from the sky, splashes, sinks and surfaces.
@@ -1298,9 +1346,11 @@
 
   function castIntoSea(letter) {
     var button = addLetters([letter], "front")[0];
-    letterInput.value = "";
-    formFeedback.textContent = "";
-    openSea(button);
+    // Clear the form only once it has faded out of sight.
+    openSea(button, function () {
+      letterInput.value = "";
+      formFeedback.textContent = "";
+    });
   }
 
   function submitLetter(event) {
@@ -1455,7 +1505,7 @@
     formFeedback.textContent = "";
   });
   window.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && mode !== "landing" && event.target !== specimenText) {
+    if (event.key === "Escape" && mode !== "landing" && event.target !== specimenText && !isFading()) {
       goBack();
     }
   });
