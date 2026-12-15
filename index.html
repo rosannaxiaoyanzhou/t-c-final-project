@@ -96,22 +96,34 @@
     <!-- The same About button, in the same corner, on every page. -->
     <button class="corner-link hand-underline" id="about-button" type="button">About</button>
   </main>
-  <!-- Paper wear: wrinkles and tint grow with the number of readers (set in main.js). -->
+  <!-- Paper wear: a few soft creases and light gray water stains that fade into
+       the white. They grow with the number of readers (set in main.js). -->
   <svg class="visually-hidden" aria-hidden="true" focusable="false" width="0" height="0">
     <filter id="paper-wear" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-      <feTurbulence type="turbulence" baseFrequency="0.006 0.011" numOctaves="3" seed="11" result="noise"/>
+      <!-- Creases: broad, gentle folds. -->
+      <feTurbulence type="turbulence" baseFrequency="0.004 0.007" numOctaves="2" seed="11" result="noise"/>
       <feDisplacementMap id="wear-displace" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" result="warped"/>
       <feDiffuseLighting id="wear-light" in="noise" surfaceScale="0" diffuseConstant="1.155" lighting-color="#fff" result="light">
         <feDistantLight azimuth="235" elevation="60"/>
       </feDiffuseLighting>
       <feComposite in="light" in2="warped" operator="in" result="creases"/>
       <feBlend in="creases" in2="warped" mode="multiply" result="creased"/>
-      <feFlood id="wear-tint" flood-color="#8c8c8c" flood-opacity="0"/>
-      <feComposite in2="warped" operator="in" result="tint"/>
-      <feBlend in="tint" in2="creased" mode="multiply"/>
+      <!-- Stains: the tops of a soft noise become light gray blots, with a
+           wide ramp so each one fades out into the paper. -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.0045" numOctaves="3" seed="4" result="blotchNoise"/>
+      <feColorMatrix id="wear-blotches" in="blotchNoise" type="matrix" values="0 0 0 0 0.8  0 0 0 0 0.8  0 0 0 0 0.8  0 0 0 0 0" result="blotches"/>
+      <!-- Specks: small drops scattered around. -->
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="9" result="speckNoise"/>
+      <feColorMatrix id="wear-specks" in="speckNoise" type="matrix" values="0 0 0 0 0.78  0 0 0 0 0.78  0 0 0 0 0.78  0 0 0 0 0" result="specks"/>
+      <feMerge result="stains">
+        <feMergeNode in="blotches"/>
+        <feMergeNode in="specks"/>
+      </feMerge>
+      <feComposite in="stains" in2="warped" operator="in" result="stainsOnPaper"/>
+      <feBlend in="stainsOnPaper" in2="creased" mode="multiply"/>
     </filter>
     <filter id="paper-crumple" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="turbulence" baseFrequency="0.006 0.011" numOctaves="3" seed="11" result="noise"/>
+      <feTurbulence type="turbulence" baseFrequency="0.004 0.007" numOctaves="2" seed="11" result="noise"/>
       <feDisplacementMap id="crumple-displace" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </svg>

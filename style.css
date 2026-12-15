@@ -218,7 +218,9 @@ button {
 
 .scene.is-writing .letter-screen,
 .scene.is-reading .letter-screen {
-  display: grid;
+  /* Flex (like the landing screen) centres the stage even when it is taller
+     than the window; grid pushed the extra height down, so the paper sat low. */
+  display: flex;
 }
 
 .scene.is-sea .landing-screen {

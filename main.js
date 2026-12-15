@@ -55,7 +55,8 @@
   var sliderTicks = document.getElementById("slider-ticks");
   var wearDisplace = document.getElementById("wear-displace");
   var wearLight = document.getElementById("wear-light");
-  var wearTint = document.getElementById("wear-tint");
+  var wearBlotches = document.getElementById("wear-blotches");
+  var wearSpecks = document.getElementById("wear-specks");
   var crumpleDisplace = document.getElementById("crumple-displace");
 
   var letters = [];
@@ -599,10 +600,20 @@
   // The paper wrinkles and yellows with every reader.
   function setPaperWear(reads) {
     var wear = Math.pow(Math.max(0, Math.min(1, (reads - 1) / (fullWearReads - 1))), 0.7);
-    wearDisplace.setAttribute("scale", (8 * wear).toFixed(2));
-    crumpleDisplace.setAttribute("scale", (8 * wear).toFixed(2));
-    wearLight.setAttribute("surfaceScale", (6 * wear).toFixed(2));
-    wearTint.setAttribute("flood-opacity", (0.65 * wear).toFixed(3));
+    wearDisplace.setAttribute("scale", (5 * wear).toFixed(2));
+    crumpleDisplace.setAttribute("scale", (5 * wear).toFixed(2));
+    wearLight.setAttribute("surfaceScale", (2.5 * wear).toFixed(2));
+    // Stains spread as the noise threshold drops, and darken as more is read.
+    wearBlotches.setAttribute("values", stainMatrix(0.8, 3.6 * wear, 0.63 - 0.07 * wear));
+    wearSpecks.setAttribute("values", stainMatrix(0.8, 9 * wear, 0.76 - 0.03 * wear));
+  }
+
+  // A solid gray whose opacity ramps up wherever the noise is above threshold:
+  // alpha = slope * (noise - threshold), so edges fade out rather than cut off.
+  function stainMatrix(gray, slope, threshold) {
+    var g = gray.toFixed(3);
+    return "0 0 0 0 " + g + "  0 0 0 0 " + g + "  0 0 0 0 " + g + "  " +
+      slope.toFixed(3) + " 0 0 0 " + (-slope * threshold).toFixed(3);
   }
 
   function recordRead(letter) {
