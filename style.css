@@ -142,8 +142,6 @@ button {
   background: transparent;
   color: #595959;
   font-size: var(--sea-link-size, 16px);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
   cursor: pointer;
   transform: translateX(-50%);
 }
@@ -162,8 +160,6 @@ button {
   background: transparent;
   color: #595959;
   font-size: 16px;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
@@ -174,8 +170,30 @@ button {
 /* On the About page itself it just marks where you are. */
 .corner-link[aria-current="page"] {
   color: #000;
-  text-decoration: none;
   cursor: default;
+}
+
+.corner-link[aria-current="page"]::after {
+  display: none;
+}
+
+/* A hand-drawn underline in place of the browser's straight one. It is a
+   mask filled with the text's colour, so it turns black on hover with the text.
+   The drawing (assets/underline.svg) is written in here rather than linked,
+   because browsers refuse to load mask files when the page is opened
+   straight from disk (file://). */
+.hand-underline::after {
+  content: "";
+  position: absolute;
+  /* In from the sides by the links' 8px padding, so it spans just the words. */
+  right: 8px;
+  bottom: 0;
+  left: 8px;
+  height: 0.42em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg width='200' height='10' viewBox='0 0 200 10' xmlns='http://www.w3.org/2000/svg'%3E %3Cpath d='M1.2 6.6C14 5.3 28 5.5 44 5.1C62 4.6 80 4.9 98 4.3C118 3.7 138 3.9 156 4.4C172 4.8 186 4.1 198.8 3.2C199.6 3.2 199.8 4.2 199 4.6C186 5.6 172 6.3 156 6.1C138 5.8 118 5.7 98 6.3C80 6.9 62 6.6 44 7.1C28 7.5 14 7.3 1.4 8.4C0.4 8.4 0.2 6.8 1.2 6.6Z' fill='black'/%3E %3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg width='200' height='10' viewBox='0 0 200 10' xmlns='http://www.w3.org/2000/svg'%3E %3Cpath d='M1.2 6.6C14 5.3 28 5.5 44 5.1C62 4.6 80 4.9 98 4.3C118 3.7 138 3.9 156 4.4C172 4.8 186 4.1 198.8 3.2C199.6 3.2 199.8 4.2 199 4.6C186 5.6 172 6.3 156 6.1C138 5.8 118 5.7 98 6.3C80 6.9 62 6.6 44 7.1C28 7.5 14 7.3 1.4 8.4C0.4 8.4 0.2 6.8 1.2 6.6Z' fill='black'/%3E %3C/svg%3E") center / 100% 100% no-repeat;
+  pointer-events: none;
 }
 
 .hero-bottle:focus-visible,

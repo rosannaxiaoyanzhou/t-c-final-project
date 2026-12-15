@@ -37,7 +37,6 @@
   var backButton = document.getElementById("back-button");
   var seaBack = document.getElementById("sea-back");
   var seaWrite = document.getElementById("sea-write");
-  var seaTitle = document.getElementById("sea-title");
   var seaFeedback = document.getElementById("sea-feedback");
   var driftField = document.getElementById("drift-field");
   var letterContent = document.getElementById("letter-content");
@@ -700,22 +699,6 @@
     }, 6000);
   }
 
-  var numberWords = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
-    "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
-
-  function updateSeaTitle() {
-    var count = floats.length;
-    if (!lettersLoaded) {
-      seaTitle.textContent = "Looking out to sea...";
-    } else if (count === 0) {
-      seaTitle.textContent = "The sea is quiet today";
-    } else if (count === 1) {
-      seaTitle.textContent = "One drift bottle is floating by — catch it";
-    } else {
-      seaTitle.textContent = (numberWords[count] || count) + " drift bottles are floating by — catch one";
-    }
-  }
-
   // ---- The sea: bottles drifting on water currents ----
 
   function measureSea() {
@@ -1293,7 +1276,6 @@
       letters.push(letter);
       buttons.push(launchBottle(letter, how));
     });
-    updateSeaTitle();
     return buttons;
   }
 
@@ -1385,7 +1367,6 @@
   function start() {
     measureSea();
     makeDucks();
-    updateSeaTitle();
 
     if (!shared) {
       lettersLoaded = true;
